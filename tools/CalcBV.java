@@ -1,0 +1,6 @@
+import java.io.*;import java.nio.file.*;import java.util.*;
+import megamek.common.units.*;import megamek.common.equipment.*;import megamek.common.loaders.*;import megamek.common.alphaStrike.*;import megamek.common.alphaStrike.conversion.*;
+public class CalcBV{public static void main(String[] a)throws Exception{EquipmentType.initializeTypes();Path root=Path.of(a[0]);
+ try(PrintWriter w=new PrintWriter(a[1],"UTF-8")){List<Path> l=new ArrayList<>();for(String d:new String[]{"meks","vehicles","battlearmor","infantry"})try(var s=Files.walk(root.resolve(d))){s.filter(p->p.toString().matches("(?i).*\\.(mtf|blk)")).sorted().forEach(l::add);}
+ int n=0,bad=0;for(Path p:l){String bv="",pv="",as="";try{Entity e=new MekFileParser(p.toFile()).getEntity();bv=""+e.calculateBattleValue(true,true);if(e instanceof ConvInfantry ci&&((Infantry)e).canMakeAntiMekAttacks()&&!ci.hasAntiMekGear())as="8";if(ASConverter.canConvert(e)){AlphaStrikeElement x=ASConverter.convertForMekCache(e);pv=""+x.getPointValue();}}catch(Throwable t){bad++;if(bad<12)java.lang.System.err.println("BAD "+p+" "+t);}
+ w.println(root.relativize(p)+"\t"+bv+"\t"+pv+"\t"+as);if(++n%1000==0)java.lang.System.err.println("done "+n);}java.lang.System.err.println("total "+n+" bad "+bad);}java.lang.System.exit(0);}}

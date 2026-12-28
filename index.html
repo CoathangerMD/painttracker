@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MINI miniatures tracker</title>
+<meta name="claude:search" content="A collection tracker for BattleTech tabletop miniatures, styled as an in-world ComStar ROM dossier Log each mini, sort it by faction and unit, move it through six paint stages, and attach photos. Includes a searchable index of nearly 9,000 BattleMechs, vehicles, battle armor and infantry, points spreads per variant, a force list builder that totals Battle Value for Classic BattleTech and Point Value for Alpha Strike, a shelf for regular lists with sheet links, an editable faction list with colours and paint recipes, a holotank showing the mini on the bench, and a paint log.">
+<style>
+:root{--bg:#f3f1ea;--panel:#fff;--ink:#1c2422;--dim:#56635e;--line:#cfd6d1;--acc:#8a6708;--btn:#e7ece8;--danger:#b4332d;--ok:#1f7f46;--mono:ui-monospace,Menlo,Consolas,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1514;--panel:#16201e;--ink:#e6efe9;--dim:#93a99e;--line:#2b3d38;--acc:#d4a62a;--btn:#1f302c;--danger:#f0736d;--ok:#3ddc84;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1514;--panel:#16201e;--ink:#e6efe9;--dim:#93a99e;--line:#2b3d38;--acc:#d4a62a;--btn:#1f302c;--danger:#f0736d;--ok:#3ddc84;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0 auto;max-width:1180px;background:var(--bg);color:var(--ink);font:16px/1.45 "Segoe UI",Helvetica,Arial,sans-serif;overflow-x:clip;padding:max(12px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(40px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+button,select,input,textarea{font:inherit;color:var(--ink);background:var(--btn);border:1px solid var(--line);border-radius:4px;padding:8px 11px;min-height:42px;touch-action:manipulation}
+input,textarea,select{background:var(--panel);width:100%;font-size:16px}textarea{resize:vertical}
+button{cursor:pointer}button:hover:not(:disabled){border-color:var(--acc)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--dim)}
+.go{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .go{color:#111}}:root[data-theme="dark"] .go{color:#111}
+.red{color:var(--danger)}.hint{color:var(--dim);font-size:14px;margin:0}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.sp{flex:1}
+.sec{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:6px;padding:14px;margin-bottom:14px}
+.sec>h2,dialog h3{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font:700 13px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin:0 0 10px}
+.sec>h2::after{content:'ROM/MINI · RESTRICTED';margin-left:auto;font-size:11px;letter-spacing:.1em;color:var(--danger)}
+.strip{height:7px;background:repeating-linear-gradient(135deg,#c81e2d 0,#c81e2d 10px,#0b0f0e 10px,#0b0f0e 20px)}
+/* figures */
+.fig{display:block;width:100%;height:100%;overflow:visible}.fig .u{filter:drop-shadow(0 0 .7px var(--E)) drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+.fig .a{fill:var(--A)}.fig .b{fill:var(--B)}.fig .c{fill:var(--C)}.fig .k{fill:var(--K)}.fig .gr{fill:var(--G)}.fig .gs{fill:color-mix(in srgb,var(--G) 60%,#000)}.fig .q{fill:#7fe3c0;font:800 22px ui-monospace,Menlo,Consolas,monospace;text-anchor:middle}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.mast{position:relative;overflow:hidden;background:#06120e;border:2px solid #1f3b32;border-radius:12px;margin-bottom:14px;box-shadow:inset 0 0 22px rgba(0,0,0,.7)}
+.mast::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(255,255,255,.035) 0,rgba(255,255,255,.035) 1px,transparent 1px,transparent 3px)}
+.mb{display:flex;align-items:center;gap:14px;padding:12px 16px}.mb>svg{width:56px;height:56px;flex:none}.orb{transform-origin:32px 32px;animation:orb 22s linear infinite}@keyframes orb{to{transform:rotate(360deg)}}
+.over{font:700 12px var(--mono);letter-spacing:.14em;color:#6fb8a0}
+h1{font-size:clamp(18px,3.4vw,27px);margin:3px 0;line-height:1.15;color:#d9fff2;letter-spacing:.05em;text-transform:uppercase;text-shadow:0 0 12px rgba(53,201,176,.45)}
+.ref{font:700 13px var(--mono);letter-spacing:.12em;color:#7fe3c0}
+#link{margin-left:auto;text-align:right;font:700 12px/1.6 var(--mono);letter-spacing:.08em;color:#6fb8a0;max-width:230px}
+#link i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e0b030;margin-right:7px}#link.ok i{background:#3ddc84;box-shadow:0 0 8px #3ddc84}#link.bad i{background:#ff4b4b}#link.bad{color:#ff8a8a}
+.eyes{background:#1a0608;border-top:1px solid #4a1218;color:#ff6b6b;padding:6px 14px;text-align:center;font:700 12px var(--mono);letter-spacing:.08em}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+nav button{font:700 13px var(--mono);letter-spacing:.1em;text-transform:uppercase;border-bottom:3px solid var(--line);border-radius:6px 6px 2px 2px}
+nav button[aria-pressed=true]{background:#06120e;color:#d9fff2;border-color:#1f3b32;border-bottom-color:var(--acc);text-shadow:0 0 8px color-mix(in srgb,var(--acc) 60%,transparent)}
+@media(max-width:620px){.mb{flex-wrap:wrap;padding:10px 12px}.mb>svg{width:44px;height:44px}.mb>div:nth-child(2){flex:1}#link{margin:0;max-width:none;text-align:left;width:100%}.over{letter-spacing:.06em}nav button{flex:1 1 auto;letter-spacing:.04em;padding:8px}}
+</style>
+<div class="mast"><div class="strip"></div><div class="mb">
+<svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="#7fe3c0"><circle cx="32" cy="32" r="29" stroke="#35c9b0" stroke-width="2"/><circle cx="32" cy="32" r="22" stroke="#35c9b0" stroke-dasharray="3 3" opacity=".7"/><path d="M32 13l16 9v20l-16 9-16-9V22z" stroke-width="1.6"/><path d="M32 13v38M16 22l32 20M48 22L16 42" opacity=".5"/><g class="orb"><circle cx="32" cy="3" r="3" fill="#ffd34d" stroke="none"/></g></svg>
+<div><div class="over">COMSTAR · ROM MATERIEL REGISTRY DIVISION</div><h1>Miniature Inventory &amp; Numerical Index</h1><div class="ref" id="ref">ROM/MINI</div></div>
+<div id="link" role="status"><i></i><span>HPG link: connecting…</span></div></div>
+<div class="eyes">COMSTAR EYES ONLY. UNAUTHORIZED HANDLING OF WET PAINT PROHIBITED.</div></div>
+<nav id="tabs" aria-label="Sections"><button type="button" data-t="bay">Muster bay</button><button type="button" data-t="var">Variants</button><button type="button" data-t="lst">Force lists</button><button type="button" data-t="idx">Unit index</button><button type="button" data-t="fac">Factions</button><button type="button" data-t="log">Paint log</button><button type="button" data-t="arc">Archive</button></nav>
+
+<main>
+<style>
+.tank{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);background:#06120e;border:2px solid #1f3b32;border-radius:12px;overflow:hidden;margin-bottom:14px;color:#cfeee3}
+.holo{position:relative;height:340px;overflow:hidden;background:radial-gradient(ellipse 60% 22% at 50% 88%,rgba(53,201,176,.4),transparent 70%),linear-gradient(#07100e,#0a1f19)}
+.holo::before{content:'';position:absolute;left:12%;right:12%;top:4%;bottom:11%;background:linear-gradient(to top,rgba(53,201,176,.3),rgba(53,201,176,.03));clip-path:polygon(0 0,100% 0,76% 100%,24% 100%)}
+.holo::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(rgba(127,227,192,.09) 0 1px,transparent 1px 4px)}
+.holo .plat{position:absolute;left:50%;bottom:8px;width:300px;height:74px;margin-left:-150px}.plat .spin{transform-origin:150px 37px;animation:dash 14s linear infinite}@keyframes dash{to{stroke-dashoffset:-120}}
+.holo .sub{position:absolute;left:0;right:0;top:12px;bottom:34px;display:grid;place-items:center}.holo .sub .fig{position:absolute;inset:0;width:100%;height:100%}.holo .sub img{max-width:78%;max-height:100%;object-fit:contain;border-radius:6px;box-shadow:0 0 26px rgba(53,201,176,.45)}
+.holo .bar{position:absolute;left:0;right:0;height:38px;top:-40px;background:linear-gradient(transparent,rgba(127,227,192,.22));animation:scan 6s linear infinite}@keyframes scan{to{top:105%}}
+.tinfo{padding:16px;display:flex;flex-direction:column;gap:10px;justify-content:center;border-left:1px solid #1f3b32}
+.tinfo b.n{font-size:clamp(22px,3.5vw,32px);line-height:1.1;color:#d9fff2}.tinfo p{margin:0}.tinfo button{background:#0f2620;color:#d9fff2;border-color:#2a6b57}.tinfo .go{background:#d4a62a;color:#111;border-color:#d4a62a}
+.ticks{display:flex;gap:3px}.ticks i{flex:1;height:9px;border-radius:2px;background:rgba(127,227,192,.16)}.ticks i.on{background:#35c9b0}.ticks.done i{background:#3ddc84}
+@media(max-width:640px){.tank{grid-template-columns:minmax(0,1fr)}.holo{height:250px}.tinfo{border-left:0;border-top:1px solid #1f3b32}}
+.pipe{display:flex;gap:4px;margin-bottom:14px}
+.pipe button{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:3px;padding:8px 3px;background:#06120e;border:1px solid #1f3b32;border-bottom:4px solid var(--k);color:#a9d6c8;font-size:13px;line-height:1.15;text-align:center}
+.pipe b{font:800 24px var(--mono);color:#d9fff2}.pipe button[aria-pressed=true]{background:#12382d;border-color:#7fe3c0}
+@media(max-width:640px){.pipe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}}
+.add{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.5fr) minmax(0,1.3fr) minmax(0,1.1fr) 78px auto;gap:8px;align-items:end;position:relative}
+@media(max-width:900px){.add{grid-template-columns:repeat(2,minmax(0,1fr))}.add .w{grid-column:1/-1}}
+.sug{position:relative}.sug ul{max-height:340px;overflow-y:auto;position:absolute;z-index:5;top:100%;left:0;right:0;min-width:min(330px,calc(100vw - 64px));margin:3px 0 0;padding:0;list-style:none;border:1px solid var(--acc);border-radius:6px;background:var(--panel);box-shadow:0 8px 22px rgba(0,0,0,.35);color:var(--ink);font-size:15px}
+.sug li{padding:10px 12px;cursor:pointer;border-bottom:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}.sug li span{color:var(--dim);font-size:13px;margin-left:auto}.sug li[aria-selected=true],.sug li:hover{background:color-mix(in srgb,var(--acc) 18%,var(--panel))}
+details{margin-top:12px}summary{cursor:pointer;color:var(--acc);font-weight:600;padding:6px 0}
+.filt{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}
+.grp{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:18px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line)}.grp:first-child{margin-top:16px}.grp b{font-size:18px}
+.sw{display:inline-flex;border:1px solid rgba(128,150,140,.7);border-radius:3px;overflow:hidden;flex:none}.sw i{width:11px;height:17px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(162px,1fr));gap:10px}
+@media(max-width:420px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{position:relative;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.card.sel{outline:3px solid var(--acc)}
+.card .open{all:unset;cursor:pointer;display:flex;flex-direction:column;flex:1;box-sizing:border-box}.card .open:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.art{height:156px;background:radial-gradient(ellipse at 50% 88%,#14463a,#06120e 68%);display:block;padding:8px;position:relative}.art.ph{padding:0}.art img{width:100%;height:100%;object-fit:cover;display:block}
+.art em{position:absolute;right:6px;top:6px;background:rgba(6,18,14,.85);color:#d9fff2;border-radius:3px;padding:1px 6px;font:700 12px var(--mono)}
+.card .tx{padding:8px 9px 4px;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}.card .tx b{line-height:1.2}.card .tx small{font-size:13px;color:var(--dim);display:flex;gap:6px;align-items:center}
+.card .ticks{margin:6px 9px}.card .ticks i{height:6px;background:color-mix(in srgb,var(--dim) 28%,transparent)}.card .ticks i.on{background:#1d9c87}.card .ticks.done i{background:var(--ok)}
+.card .adv{margin:0 8px 8px;font-size:14px;font-weight:600;padding:6px}
+.bulk{position:sticky;bottom:10px;z-index:4;background:#06120e;border:2px solid #d4a62a;border-radius:10px;padding:10px;color:#d9fff2;margin-top:12px}.bulk .row>*{flex:1 1 150px}
+.empty{text-align:center;padding:26px 12px;color:var(--dim)}.empty .ghost{display:flex;justify-content:center;height:140px;background:#06120e;border-radius:8px;margin-bottom:14px;overflow:hidden}.empty .ghost svg{width:120px}
+</style>
+<section data-v="bay">
+<div class="tank"><div class="holo"><div class="sub" id="hsub"></div><svg class="plat" viewBox="0 0 300 74" aria-hidden="true" fill="none"><path d="M75 8h150l62 29-62 29H75L13 37z" stroke="#35c9b0" stroke-width="2"/><path class="spin" d="M90 16h120l48 21-48 21H90L42 37z" stroke="#7fe3c0" stroke-width="3" stroke-dasharray="26 14"/></svg><div class="bar"></div></div>
+<div class="tinfo" id="tinfo"></div></div>
+<div class="pipe" id="pipe" role="group" aria-label="Filter by paint stage"></div>
+<div class="sec"><h2>Log a miniature</h2>
+<form class="add" id="addf"><label class="w sug" for="aname">Name<input id="aname" autocomplete="off" spellcheck="false" placeholder="Atlas, mad cat, LRM Carrier…" role="combobox" aria-expanded="false" aria-controls="alist" aria-autocomplete="list"><ul id="alist" role="listbox" hidden></ul></label>
+<label for="afac">Faction<select id="afac"></select></label><label for="aunit">Unit<input id="aunit" list="ul1" placeholder="Regiment, Cluster, lance"></label><label for="astage">Stage<select id="astage"></select></label><label for="acount">How many<input id="acount" type="number" min="1" max="50" value="1" inputmode="numeric"></label><button class="go" type="submit">Add</button></form>
+<datalist id="ul1"></datalist>
+<details><summary>Add a whole list at once</summary><p class="hint" style="margin-bottom:6px">One mini per line. “Atlas x2” or “2x Atlas” adds two. They take the faction, unit and stage set above.</p><label for="alist2">Miniatures<textarea id="alist2" rows="5" placeholder="Atlas&#10;2x Locust&#10;Elemental Battle Armor x5"></textarea></label><button type="button" id="abulk" style="margin-top:8px">Add this list</button></details></div>
+<div class="sec"><h2>Collection <span id="cnt"></span></h2>
+<div class="filt"><label for="fq">Search<input id="fq" type="search" placeholder="Name, unit, notes…"></label><label for="ffac">Faction<select id="ffac"></select></label><label for="fcls">Type<select id="fcls"></select></label><label for="fgrp">Group by<select id="fgrp"><option value="fac">Faction</option><option value="unit">Faction and unit</option><option value="stage">Paint stage</option><option value="cls">Type</option><option value="none">No groups, newest first</option></select></label></div>
+<div class="row"><button type="button" id="clr">Clear filters</button><button type="button" id="selb" aria-pressed="false">Select several</button></div>
+<div id="bay"></div><button type="button" id="more" hidden style="margin-top:12px">Show more</button>
+<div class="bulk" id="bulk" hidden><div class="row"><span id="bn" style="align-self:center"></span><select id="bfac" aria-label="Set faction"></select><select id="bstage" aria-label="Set stage"></select><input id="bunit" placeholder="Unit name" list="ul1" aria-label="Set unit"><button type="button" id="bgo" class="go">Apply</button><button type="button" id="bx">Done</button></div></div></div>
+</section>
+
+<style>
+a{color:var(--acc)}.ixr{border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:8px 0}.ixr .nm{all:unset;cursor:pointer;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;box-sizing:border-box;padding:4px 0}.ixr .nm:focus-visible{outline:2px solid var(--acc)}.ixr b{font-size:17px}.ixr b::before{content:'\25b8';color:var(--acc);margin-right:7px}.ixr.o b::before{content:'\25be'}.ixr small{font-size:14px;color:var(--dim)}.ixr .own{color:var(--ok);font-weight:700}
+.ixr ul{grid-column:1/-1;list-style:none;margin:0;padding:0 0 0 16px;border-left:3px solid var(--acc)}.ixr li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 0}.ixr li+li{border-top:1px solid var(--line)}.ixr li span{display:block;font-size:14px;color:var(--dim)}.ixadd{padding-bottom:12px}
+.fl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:8px}
+.fr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;text-align:left;background:var(--panel);padding:9px 11px}.fr b{line-height:1.2}.fr small{font:700 14px var(--mono);color:var(--dim)}
+.fr .pb{grid-column:1/-1;height:6px;border-radius:3px;background:color-mix(in srgb,var(--dim) 25%,transparent);overflow:hidden}.pb i{display:block;height:100%;background:var(--ok)}
+.fr.none{opacity:.72}.fr .sw i{width:15px;height:26px}
+</style>
+<section data-v="fac" hidden><div class="sec"><h2>Faction registry</h2>
+<p class="hint" style="margin-bottom:10px">Open a faction to set the three colours its figures are drawn in, write its paint recipe and list its units. The starting colours are only tags to tell factions apart, so change them to match how you paint.</p>
+<div class="filt"><label for="facq">Search factions<input id="facq" type="search" placeholder="Jade Falcon, mercenary…"></label><label for="facown">Show<select id="facown"><option value="all">Every faction</option><option value="own">Only ones I have minis for</option></select></label></div>
+<button type="button" class="go" id="facnew">Add a faction</button><div id="facs"></div></div></section>
+
+<style>
+.strip2{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:8px}.strip2 button{flex:none;width:150px;padding:0;overflow:hidden;scroll-snap-align:start;text-align:left;background:var(--panel)}.strip2 img{width:150px;height:130px;object-fit:cover;display:block}.strip2 span{display:block;padding:5px 8px;font-size:13px;overflow-wrap:anywhere}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:14px}.nums div{background:#06120e;border:1px solid #1f3b32;border-radius:8px;padding:10px 12px;color:#a9d6c8;font-size:14px}.nums b{display:block;font:800 30px/1.1 var(--mono);color:#7fe3c0}
+#logl{list-style:none;margin:0;padding:0}#logl li{display:flex;flex-wrap:wrap;gap:3px 10px;padding:8px 0;border-top:1px solid var(--line)}#logl time{font:700 14px var(--mono);color:var(--dim);width:104px}#logl button{all:unset;cursor:pointer;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+</style>
+<style>
+.vr{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:6px 16px;align-items:center}.vr>.nm{all:unset;cursor:pointer;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;box-sizing:border-box}.vr>.nm:focus-visible{outline:2px solid var(--acc)}.vr>.nm b{font-size:17px}.vr>.nm b::before{content:'\25b8';color:var(--acc);margin-right:7px}.vr.o>.nm b::before{content:'\25be'}.vr small{font-size:14px;color:var(--dim)}
+.rg{font-size:14px}.rg b{font:700 15px var(--mono)}.rg .tr{position:relative;height:14px;margin-top:3px}.rg .tr::before{content:'';position:absolute;left:0;right:0;top:6px;height:2px;background:var(--line)}.rg .sp2{position:absolute;top:4px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--rc) 35%,transparent)}.rg i{position:absolute;top:2px;width:3px;height:10px;margin-left:-1px;border-radius:1px;background:var(--rc);opacity:.75}.cb{--rc:#1d9c87}.as{--rc:var(--acc)}
+.vb{grid-column:1/-1;border-left:3px solid var(--acc);padding-left:14px}.vb table{width:100%;border-collapse:collapse}.vb th{text-align:left;font-size:13px;color:var(--dim);font-weight:600;padding:4px 8px 4px 0}.vb td{border-top:1px solid var(--line);padding:5px 8px 5px 0;overflow-wrap:anywhere}.vb .num{text-align:right;font-family:var(--mono);font-weight:700;white-space:nowrap;overflow-wrap:normal}.vb td small{display:block}.vb td:last-child{width:1%;padding-right:0;overflow-wrap:normal;white-space:nowrap}.vb td button{min-width:56px}.own2{display:grid;gap:6px;margin-bottom:8px}.own2 label{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px;align-items:center;font-size:15px;color:var(--ink)}
+@media(max-width:640px){.vr{grid-template-columns:repeat(2,minmax(0,1fr))}.vr>.nm{grid-column:1/-1}.vb{padding-left:9px}}
+</style>
+<section data-v="var" hidden><div class="sec"><h2>Variants <span id="vn"></span></h2>
+<p class="hint" style="margin-bottom:10px">Every build a machine can be fielded as, with its points spread: Battle Value (BV) for Classic BattleTech and Point Value (PV) for Alpha Strike. Each mark on a bar is one variant. Setting a variant on a mini is optional.</p>
+<div class="filt"><label for="vq">Search<input id="vq" type="search" placeholder="Name or variant" spellcheck="false"></label><label for="vs">Show<select id="vs"><option value="own">Minis I own</option><option value="all">Every unit</option></select></label><label for="vt">Tech base<select id="vt"></select></label><label for="vy">In service by year<input id="vy" type="number" min="1900" max="3200" placeholder="Any, or 3050" inputmode="numeric"></label><label for="vo">Sort by<select id="vo"><option value="n">Name</option><option value="bv">Lowest BV</option><option value="pv">Lowest PV</option><option value="sb">Widest BV spread</option><option value="sp">Widest PV spread</option></select></label><label for="vl">Add to list<select id="vl"></select></label></div>
+<div id="vlist"></div><button type="button" id="vm" hidden style="margin-top:12px"></button>
+<div class="row" style="margin-top:14px"><button type="button" id="vhide">Hide this tab</button><p class="hint" style="align-self:center">You can bring it back from the Archive tab.</p></div></div></section>
+
+<style>
+.rr{border-top:1px solid var(--line);padding:10px 0;display:grid;gap:8px}.rr .top{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.rr .nm{all:unset;cursor:pointer;flex:1 1 230px;box-sizing:border-box}.rr .nm:focus-visible{outline:2px solid var(--acc)}.rr .nm b{font-size:17px;overflow-wrap:anywhere}.rr .nm b::before{content:'\25b8';color:var(--acc);margin-right:7px}.rr.o .nm b::before{content:'\25be'}.rr small{display:block;font-size:14px;color:var(--dim)}.rr ul{list-style:none;margin:0;padding:0 0 0 12px;border-left:3px solid var(--acc)}.rr li{display:flex;flex-wrap:wrap;gap:2px 10px;padding:5px 0}.rr li span{color:var(--dim);font-size:14px;margin-left:auto}
+.fx{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:12px}.fx label{flex:1 1 240px}.fx .red{flex-basis:100%;font-size:14px}a.lk{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 14px;border-radius:4px;background:#06120e;color:#7fe3c0;border:1px solid #35c9b0;font-weight:700;text-decoration:none}a.lk:hover{background:#12382d}
+.lst{margin-bottom:14px}.lh{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}.tot div{background:#06120e;border:1px solid #1f3b32;border-radius:8px;padding:10px 12px;color:#a9d6c8;font-size:14px;line-height:1.35}.tot b{display:block;font:800 clamp(18px,2.6vw,27px)/1.15 var(--mono);color:#7fe3c0}.tot .ovr{border-color:#b3202a}.tot .ovr b,.tot .ovr span{color:#ff8a8a}.tot .may span{color:#f0c050}.tot span{display:block;font-weight:700}
+.en{display:grid;grid-template-columns:54px minmax(0,1.1fr) minmax(0,1.3fr) 280px 192px 42px;gap:6px 10px;align-items:center;border-top:1px solid var(--line);padding:9px 0}.en .pic{height:58px;background:#06120e;border-radius:5px;overflow:hidden}.en .pic img{width:100%;height:100%;object-fit:cover}.en b{line-height:1.2}.en small{display:block;font-size:14px;color:var(--dim)}.en .pt{display:flex;gap:6px;align-items:end;border:1px solid var(--line);border-radius:6px;padding:5px 8px}.en .pt label{width:54px}.en .pt select{padding:6px 4px}.en .pt strong{font:700 16px/1.2 var(--mono);flex:1;text-align:right;align-self:center}.en .pt strong span{display:block;font:13px "Segoe UI",Helvetica,Arial,sans-serif;color:var(--dim)}.en .warn{color:var(--danger)}
+@media(max-width:980px){.en{grid-template-columns:54px minmax(0,1fr) 42px}.en .vs{grid-column:1/-1;grid-row:2}.en .pt{grid-column:1/-1;justify-content:space-between}.en .x{grid-column:3;grid-row:1}.lh{grid-template-columns:repeat(3,minmax(0,1fr))}.lh>:first-child{grid-column:1/-1}}@media(max-width:480px){.tot{grid-template-columns:repeat(2,minmax(0,1fr))}.tot div:last-child{grid-column:1/-1}.tot div{padding:8px 10px}}
+</style>
+<section data-v="lst" hidden><div class="sec"><h2>Build a force list</h2>
+<form class="row" id="lnew"><label for="lnn" style="flex:2 1 200px">List name<input id="lnn" maxlength="80" placeholder="Garrison contract, Trinary Beta"></label><label for="lnb" style="flex:1 1 110px">BV limit<input id="lnb" type="number" min="0" inputmode="numeric" placeholder="None"></label><label for="lnp" style="flex:1 1 110px">PV limit<input id="lnp" type="number" min="0" inputmode="numeric" placeholder="None"></label><button class="go" type="submit">Create list</button></form></div>
+<div class="sec" id="regsec" hidden><h2>Regular lists <span id="regn"></span></h2><p class="hint" style="margin-bottom:8px">Lists you field often, filed away so they stay as they are. Make a working copy to change one for a single game, or take it back out to edit it for good.</p><div id="regs"></div></div>
+<div id="lists"></div>
+<p class="hint">Pilot skills change the points: Classic uses the Gunnery and Piloting BV multipliers, Alpha Strike uses its Skill rating. 4/5 and Skill 4 are the standard crews. For infantry and battle armor, Piloting is the Anti-’Mech skill. C3, TAG and force-size adjustments are not added. Points are calculated by MegaMek and can differ a little from the official Master Unit List.</p></section>
+
+<section data-v="idx" hidden><div class="sec"><h2>Unit index <span id="ixn"></span></h2>
+<div class="filt"><label for="ixq">Search<input id="ixq" type="search" placeholder="Name, variant or role" spellcheck="false"></label><label for="ixc">Type<select id="ixc"></select></label><label for="ixt">Tech base<select id="ixt"></select></label><label for="ixw">Weight<select id="ixw"></select></label><label for="ixy">In service by year<input id="ixy" type="number" min="1900" max="3200" placeholder="Any, or 3050" inputmode="numeric"></label></div>
+<div class="filt ixadd"><label for="ixf">Add to faction<select id="ixf"></select></label><label for="ixs">At stage<select id="ixs"></select></label></div>
+<div id="ixl"></div><button type="button" id="ixm" hidden style="margin-top:12px"></button>
+<p class="hint" style="margin-top:14px">Names, tonnage, years, tech base and roles come from <a href="https://github.com/MegaMek/mm-data">MegaMek Data</a> © the MegaMek Team, shared under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. This list is under the same licence. BV and PV were worked out with MegaMek’s own calculator.</p></div></section>
+
+<section data-v="log" hidden><div class="nums" id="nums"></div><div class="sec"><h2>Recent photos</h2><div class="strip2" id="gal"></div></div><div class="sec"><h2>Work log</h2><ul id="logl"></ul></div></section>
+
+<section data-v="arc" hidden><div class="sec"><h2>Records archive</h2>
+<p>Save a copy of every mini, faction, recipe and force list, or bring one back. Restoring adds to what is here and overwrites records with the same ID. <span id="arcph"></span></p>
+<p>You can also load an archive file from your Materiel Register. Its roster comes in as minis still in the box.</p>
+<div class="row"><button type="button" class="go" id="exp">Save archive file</button><button type="button" id="expc">Copy archive text</button><button type="button" id="impb">Restore from a file</button><input type="file" id="imp" accept=".json,application/json" hidden></div>
+<div style="margin-top:14px"><label for="vshow" style="display:inline-flex;flex-direction:row;gap:9px;align-items:center;font-size:16px;color:var(--ink)"><input type="checkbox" id="vshow" style="width:22px;height:22px;min-height:0">Show the Variants tab</label></div><details><summary>Restore from pasted text</summary><label for="impt">Archive text<textarea id="impt" rows="5"></textarea></label><button type="button" id="impgo" style="margin-top:8px">Read this text</button></details><div id="impr" role="status"></div></div></section>
+</main>
+
+<style>
+dialog{width:min(860px,calc(100vw - 20px));max-height:calc(100dvh - 20px);padding:0;border:2px solid #1f3b32;border-radius:12px;background:var(--bg);color:var(--ink);overflow:auto}dialog::backdrop{background:rgba(0,0,0,.7)}
+.dh{position:sticky;top:0;z-index:3;background:#06120e;color:#d9fff2}.dh>div:last-child{display:flex;gap:10px;align-items:center;padding:8px 12px 8px 16px}.dh b{font-size:20px;flex:1;overflow-wrap:anywhere;line-height:1.15}.dh button{background:#0f2620;color:#d9fff2;border-color:#2a6b57}
+.db{padding:14px 16px;display:grid;gap:16px}.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px}@media(max-width:640px){.two{grid-template-columns:minmax(0,1fr)}}
+.big{height:310px;background:radial-gradient(ellipse at 50% 88%,#14463a,#06120e 68%);border-radius:8px;overflow:hidden;display:grid;place-items:center}.big svg{height:290px;width:auto}.big#fprev svg{width:100%;height:210px}.big img{width:100%;height:310px;object-fit:contain}
+.ff{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ff .w{grid-column:1/-1}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:5px}.steps button{font-size:14px;padding:6px 4px;line-height:1.2;border-bottom:4px solid var(--line)}.steps button.on{border-bottom-color:#1d9c87}.steps button[aria-current]{background:#06120e;color:#d9fff2;border-color:#35c9b0;font-weight:700}
+.phs{display:flex;flex-wrap:wrap;gap:8px}.phs figure{margin:0;width:126px;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--panel)}.phs figure.on{outline:2px solid var(--acc)}.phs figure>button:first-child{all:unset;cursor:pointer;display:block}.phs figure>button:first-child:focus-visible{outline:2px solid var(--acc)}.phs img{width:126px;height:104px;object-fit:cover;display:block}.phs figcaption{font-size:13px;padding:4px 6px;line-height:1.3}.phs figure .rm{width:100%;border:0;border-top:1px solid var(--line);border-radius:0;font-size:13px;min-height:36px;padding:4px}
+.drop{border:2px dashed var(--acc);border-radius:8px;width:126px;min-height:150px;background:transparent;color:var(--acc);font-weight:700}
+.rec{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1.4fr) auto;gap:6px;margin-bottom:6px;align-items:center}input[type=color]{padding:3px;height:42px;cursor:pointer}
+.rl{list-style:none;margin:0;padding:0}.rl li{display:flex;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line)}.rl i{width:20px;height:20px;border-radius:4px;border:1px solid var(--line);flex:none}.rl span{color:var(--dim)}
+#toast{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;background:#06120e;color:#d9fff2;border:1px solid #35c9b0;border-radius:8px;padding:8px 14px;display:flex;gap:12px;align-items:center;width:max-content;max-width:calc(100vw - 32px)}#toast button{background:#0f2620;color:#d9fff2;border-color:#d4a62a}
+</style>
+<dialog id="dlg" aria-labelledby="dttl"><div class="dh"><div class="strip"></div><div><b id="dttl"></b><button type="button" id="dx">Close</button></div></div><div class="db" id="dbody"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="phin" accept="image/*" multiple hidden>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+function h(t,p,...k){const e=document.createElement(t);for(const[a,v]of Object.entries(p||{})){if(v==null||v===false)continue;if(a==='text')e.textContent=v;else if(a.startsWith('on'))e.addEventListener(a.slice(2),v);else if(a==='value')e.value=v;else e.setAttribute(a,v===true?'':v)}k.flat().forEach(c=>{if(c!=null&&c!==false)e.append(c)});return e}
+const norm=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ').trim();
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const nice=s=>{const[y,m,d]=String(s).split('-').map(Number);return y&&m&&d?new Date(y,m-1,d).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):''};
+
+// ---------- reference data ----------
+const STAGE=['In the box','Primed','Base coated','Detailed','Based','Table ready'];
+const STC=['#4d625a','#d5dad7','#4f8fc0','#b98ae0','#c9a04a','#3ddc84'];
+const CLS={mech:'BattleMech',veh:'Vehicle',ba:'Battle armor',inf:'Infantry'};
+// [id, name, group, primary, secondary, accent]: starting tag colours, all editable on the page
+const FACS=[
+['fs','Federated Suns (House Davion)','Great Houses','#c9a227','#8e1b22','#4db4e6'],['lc','Lyran Commonwealth (House Steiner)','Great Houses','#3d6fb3','#e4e8ea','#f0c93a'],['fc','Federated Commonwealth','Great Houses','#b88a2a','#2f5fa8','#e9e3cf'],
+['dc','Draconis Combine (House Kurita)','Great Houses','#b3202a','#26292b','#f1ead8'],['fwl','Free Worlds League (House Marik)','Great Houses','#6b3fa0','#d8d2e2','#f2b632'],['cc','Capellan Confederation (House Liao)','Great Houses','#2f7d46','#23302a','#e7a33a'],
+['frr','Free Rasalhague Republic','Minor powers','#4f8fc7','#e8edf0','#c8343c'],['sic','St. Ives Compact','Minor powers','#3f9a86','#d9dcc8','#8b2f5a'],
+['cs','ComStar (Com Guards)','ComStar and Star League','#e6e8e4','#8f9a9c','#35c9b0'],['wob','Word of Blake','ComStar and Star League','#d6d3c8','#3a3d40','#d0392f'],['sldf','Star League Defense Force','ComStar and Star League','#66704a','#3c4432','#e0b94a'],
+['cw','Clan Wolf','Clans','#6f6a62','#8c2f26','#e9c04a'],['cjf','Clan Jade Falcon','Clans','#1f8f5a','#d9c25a','#e8efe6'],['cgb','Clan Ghost Bear','Clans','#dfe6ea','#4a6f94','#57c3e8'],['csj','Clan Smoke Jaguar','Clans','#7d8488','#3a3f43','#f08a2a'],['cnc','Clan Nova Cat','Clans','#2b2f3a','#c99a2e','#7fd0ff'],['csv','Clan Steel Viper','Clans','#5f8f8a','#cfd6d2','#b3362e'],['cds','Clan Diamond Shark','Clans','#2f6f8f','#d3dde0','#f2d24a'],
+['cbs','Clan Blood Spirit','Clans','#a3262b','#dcd3c6','#2a2a2a'],['cbr','Clan Burrock','Clans','#7a5a3c','#c9b48a','#d8442e'],['ccc','Clan Cloud Cobra','Clans','#8fa9c4','#35506f','#f0f2f4'],['cco','Clan Coyote','Clans','#a9803f','#4f3d28','#5fb0d8'],['cfm','Clan Fire Mandrill','Clans','#c9542a','#3a2f2c','#f2c23e'],['cgs','Clan Goliath Scorpion','Clans','#2f2f35','#b98b34','#c9302f'],['chh','Clan Hell’s Horses','Clans','#8a3a2a','#2b2a2a','#f0a030'],['cih','Clan Ice Hellion','Clans','#c9dbe6','#5f86a6','#8a3fb0'],['csr','Clan Snow Raven','Clans','#eef1f2','#2d3238','#4fa3d8'],['csa','Clan Star Adder','Clans','#3d5f45','#c4b070','#3fc7e0'],
+['mh','Marian Hegemony','Periphery','#8f2740','#d6b45a','#f0ead6'],['moc','Magistracy of Canopus','Periphery','#2f8f8a','#d4d0b8','#d84f8a'],['tc','Taurian Concordat','Periphery','#a5552c','#3b3f45','#f0cf4a'],['oa','Outworlds Alliance','Periphery','#7c9bb8','#d8cfae','#c8583a'],['pir','Pirates and bandits','Periphery','#6a5a48','#8f3a28','#d8d23a'],
+['wd','Wolf’s Dragoons','Mercenaries','#3f5f8a','#2a2d33','#d0392f'],['kh','Kell Hounds','Mercenaries','#8f2230','#24272a','#e8e4da'],['elh','Eridani Light Horse','Mercenaries','#6a7448','#a3905c','#f0d060'],['nh','Northwind Highlanders','Mercenaries','#33553f','#2a3f6a','#c8343c'],['gdl','Gray Death Legion','Mercenaries','#8a9092','#4a4f52','#c9302f'],['hr','Hansen’s Roughriders','Mercenaries','#9a7a4a','#4f4434','#57b0d8'],['mac','McCarron’s Armored Cavalry','Mercenaries','#2f6f4a','#c8b87a','#c8343c'],['cl','21st Centauri Lancers','Mercenaries','#3a4f7a','#c9ced4','#f0b83a'],['sg','12th Star Guards','Mercenaries','#4a5f74','#d6dade','#f0d84a'],['merc','Other mercenaries','Mercenaries','#5d6b66','#9a7410','#d8dedb'],
+['none','Unassigned','Other','#7d8a85','#59635f','#7fe3c0']];
+const GROUPS=['Great Houses','Minor powers','ComStar and Star League','Clans','Periphery','Mercenaries','Other'];
+// Unit index: units.json, one row per variant: [name, other name, variant, type, tons, year, tech, role, kind, BV, PV]
+// kind: o OmniMech, q quad, t tripod, T tripod OmniMech, v VTOL, h hover, n naval, 8 infantry with no anti-'Mech gear (second skill counts as 8)
+const TECH={I:'Inner Sphere',C:'Clan',M:'Mixed tech'};let UN=[],CH=[],CM=new Map(),VM=new Map(),unitsErr=false;
+const unitsReady=fetch('units.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(a=>{
+  UN=a.map(([n,a,m,c,t,y,te,ro,k,bv,pv])=>({n,a,m,c,t,y,te,ro,k,bv,pv,x:norm(n),ax:norm(a),mx:norm(m),mq:norm(m).replace(/ /g,'')}));
+  for(const u of UN){const k=u.c+'|'+u.x;let g=CM.get(k);if(!g){g={...u,m:'',mx:'',mq:'',v:[],any:true};CM.set(k,g);CH.push(g)}if(u.y<g.y)Object.assign(g,{y:u.y,t:u.t,k:u.k});if(u.a&&!g.a){g.a=u.a;g.ax=u.ax}g.v.push(u);for(const z of[u.x+' '+u.mx,u.ax&&u.ax+' '+u.mx,u.m&&u.mx])if(z&&!VM.has(z))VM.set(z,u)}
+  draw()}).catch(()=>{unitsErr=true;draw()});
+const group=(n,c)=>CM.get(c+'|'+norm(n));
+const score=(u,x,sq,w)=>u.x===x||u.ax===x?9:u.mq&&u.mq===sq?8.5:u.x.startsWith(x)?7:u.ax&&u.ax.startsWith(x)?6:u.mq&&sq.length>1&&u.mq.startsWith(sq)?5:w.every(z=>(u.x+' '+u.ax+' '+(u.any?'':u.mx)).includes(z))?3:0;
+// chassis first, then the variants that the words single out; an exact chassis lists all of its variants
+function find(q){const x=norm(q),sq=x.replace(/ /g,''),w=x.split(' ');if(!x)return[];const by=(a,b)=>b[0]-a[0]||a[1].x.localeCompare(b[1].x)||a[1].mx.localeCompare(b[1].mx,undefined,{numeric:true});
+  const g=CH.map(u=>[score(u,x,sq,w),u]).filter(r=>r[0]).sort(by);const ex=g.filter(r=>r[0]===9).map(r=>r[1]);if(ex.length)return[...ex.flatMap(e=>[e,...e.v.filter(v=>v.m)]),...g.filter(r=>r[0]<9).map(r=>r[1])].slice(0,60);
+  const v=UN.filter(u=>u.m).map(u=>[Math.max(u.mq===sq?8.5:sq.length>1&&u.mq.startsWith(sq)?5:0,w.length>1&&w.every(z=>(u.x+' '+u.ax+' '+u.mx).includes(z))?3:0),u]).filter(r=>r[0]).sort(by);
+  return[...(v.length&&v[0][0]>(g[0]?g[0][0]:0)?[...v,...g]:[...g,...v])].slice(0,40).map(r=>r[1])}
+const nf=n=>Number(n).toLocaleString('en-US');
+const span=(a,k)=>{let lo=1/0,hi=-1/0;for(const u of a){if(u[k]<lo)lo=u[k];if(u[k]>hi)hi=u[k]}return a.length?[lo,hi]:null};
+const rg=x=>x?x[0]===x[1]?nf(x[0]):nf(x[0])+' to '+nf(x[1]):'?';
+const pts=v=>'BV '+rg(span(v,'bv'))+' · PV '+rg(span(v,'pv'));
+const WC=t=>t==null?'':t<40?'Light':t<60?'Medium':t<80?'Heavy':t<=100?'Assault':'Super heavy';
+const factsOf=u=>[u.a&&'aka '+u.a,u.t!=null&&u.t+' t '+WC(u.t).toLowerCase(),CLS[u.c]+(u.k==='t'||u.k==='T'?', tripod':u.k==='q'?', quad':'')+(u.any&&u.v.length>1?', '+u.v.length+' variants':''),!u.any&&u.y,pts(u.any?u.v:[u])].filter(Boolean).join(' · ');
+
+// ---------- records, always cleaned on the way in ----------
+const str=(v,n=200)=>typeof v==='string'?v.slice(0,n):typeof v==='number'?String(v):'';
+const hx=(v,d)=>/^#[0-9a-f]{6}$/i.test(v)?v:d;
+const day=v=>/^\d{4}-\d\d-\d\d$/.test(v)?v:'';
+const stg=v=>Math.max(0,Math.min(5,Math.round(Number(v))||0));
+const okSrc=v=>typeof v==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(v)?v:'';
+const okId=v=>typeof v==='string'&&/^[\w.~:@+-]{1,180}$/.test(v)?v:'';
+const cleanM=o=>({n:str(o.n,80)||'Unnamed',m:str(o.m,60),c:CLS[o.c]?o.c:'mech',k:/^[oqvhntT]$/.test(o.k)?o.k:'',t:o.t!=null&&o.t!==''&&isFinite(o.t)?Number(o.t):null,f:okId(o.f)||'none',u:str(o.u,80),s:stg(o.s),src:str(o.src,80),note:str(o.note,4000),cover:str(o.cover,180),made:Number(o.made)||0,upd:Number(o.upd)||0,
+ log:(Array.isArray(o.log)?o.log:[]).filter(x=>x&&day(x.d)).map(x=>({s:stg(x.s),d:x.d,at:Number(x.at)||0})).slice(-40),
+ photos:(Array.isArray(o.photos)?o.photos:[]).map(p=>p&&({id:okId(p.id),th:okId(p.th),src:okSrc(p.src),s:stg(p.s),d:day(p.d),at:Number(p.at)||0})).filter(p=>p&&p.id)});
+const cleanF=o=>({n:str(o.n,80)||'Unnamed faction',g:GROUPS.includes(o.g)?o.g:'Other',c:[0,1,2].map(i=>hx(o.c&&o.c[i],'#7d8a85')),note:str(o.note,4000),units:(Array.isArray(o.units)?o.units:[]).map(x=>str(x,80)).filter(Boolean).slice(0,200),rec:(Array.isArray(o.rec)?o.rec:[]).filter(Boolean).map(r=>({p:str(r.p,80),n:str(r.n,120),c:hx(r.c,'#7d8a85')})).slice(0,60)});
+const BASE=new Map(FACS.map(f=>[f[0],{n:f[1],g:f[2],c:f.slice(3),note:'',units:[],rec:[]}]));
+const D={minis:new Map(),factions:new Map(),meta:new Map(),lists:new Map()};
+const sk=(v,d,hi=8)=>Number.isInteger(v)&&v>=0&&v<=hi?v:d,lim0=v=>Number(v)>0?Math.round(Number(v)):0;
+const cleanL=o=>({n:str(o.n,80)||'Unnamed list',bl:lim0(o.bl),pl:lim0(o.pl),y:lim0(o.y),reg:o.reg===true,fl:str(o.fl,20000),note:str(o.note,2000),made:Number(o.made)||0,it:(Array.isArray(o.it)?o.it:[]).filter(Boolean).slice(0,200).map(e=>({id:okId(e.id)||uid(),mid:okId(e.mid),n:str(e.n,80)||'Unnamed',m:str(e.m,60),c:CLS[e.c]?e.c:'mech',g:sk(e.g,4),p:sk(e.p,5),s:sk(e.s,4,7)}))});
+const CLEAN={minis:o=>cleanM(o.k===undefined?down(o):o),factions:cleanF,meta:o=>({id:okId(o.id)}),lists:cleanL};
+const fac=id=>D.factions.get(id)||BASE.get(id)||BASE.get('none');
+const facIds=()=>[...new Set([...BASE.keys(),...D.factions.keys()])].filter(i=>i!=='none').sort((a,b)=>{const x=fac(a),y=fac(b);return GROUPS.indexOf(x.g)-GROUPS.indexOf(y.g)||(D.factions.has(a)&&!BASE.has(a)?1:0)-(D.factions.has(b)&&!BASE.has(b)?1:0)||([...BASE.keys()].indexOf(a)-[...BASE.keys()].indexOf(b))||x.n.localeCompare(y.n)}).concat('none');
+
+// ---------- storage: the artifact database, or this browser when the file is opened on its own ----------
+let db=null,assets=null,idb=null,ready=false,mode='wait';
+const Q=new Map();let running=0;
+const link=(c,t)=>{const l=$('#link');l.className=c;l.lastChild.textContent=t};
+const idbDo=(m,f)=>new Promise((ok,no)=>{const t=idb.transaction('kv',m),r=f(t.objectStore('kv'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error)});
+const write=(c,id)=>{const v=D[c].get(id);if(mode==='db')return v?db.doc(c+'/'+id).set(JSON.parse(JSON.stringify(v))):db.doc(c+'/'+id).delete();if(idb)return idbDo('readwrite',s=>v?s.put(v,c+'/'+id):s.delete(c+'/'+id));return Promise.reject({code:'no_store'})};
+function save(c,id,wait=0){const k=c+'/'+id;let q=Q.get(k);if(!q)Q.set(k,q={c,id});q.dirty=true;q.tries=0;clearTimeout(q.t);q.t=setTimeout(()=>{q.due=true;pump()},wait)}
+function pump(){for(const[k,q]of Q){if(running>=4)return;if(q.busy||!q.due||!ready)continue;q.busy=true;q.due=false;q.dirty=false;running++;
+  write(q.c,q.id).then(()=>{if(!q.dirty)Q.delete(k);if(![...Q.values()].some(x=>x.fail))okLink()},e=>{q.dirty=true;q.tries++;
+    if(['unavailable','resource_exhausted'].includes(e&&e.code)&&q.tries<5)q.t=setTimeout(()=>{q.due=true;pump()},600*q.tries+Math.random()*500);
+    else{q.fail=true;link('bad',e&&e.code==='quota_exceeded'?'Storage is full. The last change is not saved.':'Some changes are not saved. Keep this page open and save an archive file.');q.t=setTimeout(()=>{q.due=true;q.fail=false;pump()},15000)}
+  }).finally(()=>{q.busy=false;running--;pump()})}}
+const okLink=()=>mode==='db'?link('ok','HPG link: established. Records saved to this artifact.'):link('ok','Standalone copy. Records are kept in this browser only.');
+addEventListener('pagehide',()=>{for(const q of Q.values()){clearTimeout(q.t);q.due=true}pump()});
+addEventListener('beforeunload',e=>{if(Q.size){for(const q of Q.values()){clearTimeout(q.t);q.due=true}pump();e.preventDefault()}});
+const patch=(id,f,wait)=>{const o=D.minis.get(id);if(!o)return;D.minis.set(id,{...o,...f,upd:Date.now()});save('minis',id,wait);draw()};
+const patchF=(id,f,wait)=>{D.factions.set(id,{...JSON.parse(JSON.stringify(fac(id))),...f});save('factions',id,wait);draw()};
+const setStage=(id,s)=>{const o=D.minis.get(id);if(!o||o.s===s)return;patch(id,{s,log:[...o.log,{s,d:today(),at:Date.now()}].slice(-40)})};
+async function start(){
+  if(window.claude&&claude.use){db=await claude.use('db').catch(()=>null);
+    if(db){mode='db';claude.use('assets').then(a=>{assets=a;if(dm)drawPhotos()},()=>{});let left=new Set(['minis','factions','meta','lists']);
+      const slow=setTimeout(()=>link('','Still reaching the archive. Nothing can be saved until it answers.'),10000);
+      for(const c of['minis','factions','meta','lists'])db.collection(c).onSnapshot(s=>{const seen=new Set();
+        for(const d of s.docs){seen.add(d.id);if(!Q.has(c+'/'+d.id))D[c].set(d.id,CLEAN[c](d.data()||{}))}
+        if(!s.metadata.fromCache){for(const id of[...D[c].keys()])if(!seen.has(id)&&!Q.has(c+'/'+id))D[c].delete(id);left.delete(c);if(!left.size&&!ready){ready=true;clearTimeout(slow);okLink();pump()}}
+        draw()},()=>{clearTimeout(slow);ready=false;link('bad','Lost contact with the archive. Reload the page to reconnect.')});return}
+    link('bad','Records are not available in this view. Sign in to claude.ai as the owner.');draw();return}
+  mode='local';try{idb=await new Promise((ok,no)=>{const r=indexedDB.open('romMini',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+    const ks=await idbDo('readonly',s=>s.getAllKeys()),vs=await idbDo('readonly',s=>s.getAll());ks.forEach((k,i)=>{const[c,id]=k.split('/');if(D[c])D[c].set(id,CLEAN[c](vs[i]))});ready=true;okLink()}catch(e){link('bad','This browser is blocking storage. Nothing will be kept.')}
+  draw();pump()}
+
+// ---------- figures: original generic machines, coloured by faction and by how far the paint has got ----------
+const pt=a=>a.map(p=>p.map(n=>+n.toFixed(1)).join()).join(' ');
+const P=(a,c)=>`<polygon points="${pt(a)}" class="${c}"/>`,Y=(a,c)=>P(a,c)+P(a.map(([x,y])=>[120-x,y]),c+' d');
+// Machine silhouettes. Every part is one flat shape; overlapping parts merge into a single solid outline.
+// Classes: a main colour, b second colour, c accent (cockpit glass, lights), k dark recesses (joints, tracks, barrels)
+const R=(x,y,w,h,r,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" class="${c}"/>`,Pg=(p,c)=>`<polygon points="${p}" class="${c}"/>`,Ci=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" class="${c}"/>`;
+const mir=s=>s+`<g transform="matrix(-1 0 0 1 120 0)">${s}</g>`;
+// chunky contact-style 'Mech: clipped-corner armour blocks, a missile box on the shoulder, a small rack on the chest
+const O=(x,y,w,h,c,k)=>Pg(`${x+c},${y} ${x+w-c},${y} ${x+w},${y+c} ${x+w},${y+h-c} ${x+w-c},${y+h} ${x+c},${y+h} ${x},${y+h-c} ${x},${y+c}`,k);
+const dots=(x,y,cols,rows,g,r)=>{let o='';for(let i=0;i<cols;i++)for(let j=0;j<rows;j++)o+=Ci(x+i*g,y+j*g,r,'k');return o};
+function biped(w,omni,light,tri){const L=x=>x,leg=x=>O(x,95,14,12,3,'b')+O(x+.5,106,13,11,3,'b')+O(x+3,116,8,5,1.5,'k')+Pg(`${x-4},130 ${x-1},121 ${x+15},121 ${x+18},130`,'a');
+  const sh=light?7:0;
+  return`<g transform="translate(60 0) scale(${w} 1) translate(-60 0)">`
+  +(tri?R(55,82,10,12,2,'k')+O(53,92,14,13,3,'b')+O(53.5,104,13,12,3,'b')+O(56,115,8,6,1.5,'k')+Pg('49,131 52,121 68,121 71,131','a'):'')+leg(tri?31:37)+leg(tri?75:69)+O(tri?32:38,78,15,19,3,'a')+O(tri?73:67,78,15,19,3,'a')+R(50,72,20,12,2,'k')
+  +O(30,40,18,30,4,'a')+O(72,40,18,30,4,'a')+O(46,34,28,46,6,'a')+Pg('53,40 67,40 69,72 60,78 51,72','k')+Pg('55,43 65,43 66,70 60,74 54,70','a')
+  +O(16+sh,36,16,22,4,'b')+O(88-sh,36,16,22,4,'b')
+  +O(18+sh,56,12,18,3,'a')+O(14+sh,72,16,13,3,'a')+R(6+sh,75,12,7,2,'k')+Ci(6+sh,78.5,3.2,'k')+Ci(6+sh,78.5,1.6,'a')
+  +O(90-sh,56,12,18,3,'a')+O(88-sh,72,14,12,3,'a')+R(100-sh,76,6,5,1.5,'k')
+  +O(48,13,24,23,7,'a')
+  +R(32,46,11,9,2,'k')+dots(35,48.5,3,2,2.6,.9).replace(/class="k"/g,'class="c"')
+  +O(76,24,30,13,4,'b')+R(79,27,24,7,2,'k')+dots(82,28.8,7,2,3.1,1).replace(/class="k"/g,'class="c"')
+  +(omni?O(14,22,22,13,4,'b')+R(17,25,16,7,2,'k')+dots(19.5,26.8,5,2,3,1).replace(/class="k"/g,'class="c"'):'')+'</g>'}
+function quad(){const lg=(x,f)=>O(x,84,13,16,3,'b')+O(x+.5,99,12,14,3,'b')+O(x+3,112,7,6,1.5,'k')+Pg(`${x-2+f},130 ${x+f},119 ${x+13+f},119 ${x+16+f},130`,'a');
+  return lg(20,-2)+lg(40,-1)+lg(70,1)+lg(90,2)+O(12,58,92,30,6,'a')+R(22,72,72,6,2,'k')+O(86,46,26,24,6,'a')+O(30,44,40,16,4,'b')+R(33,47,34,10,2,'k')+dots(37,49.5,7,2,3.6,1.1).replace(/class="k"/g,'class="c"')
+  +R(104,56,14,6,2,'k')+Ci(118,59,3,'k')+O(14,62,14,12,3,'b')+R(18,65,6,6,1.5,'k')}
+function tank(){return R(12,106,96,20,10,'k')+[24,38,52,66,80,94].map(x=>Ci(x,116,6,'a'))+Pg('8,108 18,94 98,94 112,104 106,110 12,112','a')+R(16,98,86,5,2,'b')
+ +Pg('36,94 44,78 78,76 88,94','a')+R(46,82,22,5,2,'k')+R(84,81,32,5,1,'k')+R(52,72,10,6,2,'b')+R(41,86,6,3,1,'c')}
+function hover(){return Pg('8,118 16,108 104,108 114,118 108,126 14,126','k')+Pg('6,110 20,92 96,90 116,104 112,112 10,114','a')+R(14,104,92,5,2,'b')+Pg('38,92 46,78 74,76 84,92','a')+R(78,80,34,4.5,1,'k')+R(48,82,16,4,2,'c')+R(10,94,10,10,2,'b')}
+function vtol(){return R(8,30,104,3,1.5,'k')+R(57,32,6,12,2,'k')+Pg('26,58 42,44 82,44 96,56 98,70 86,82 36,82 26,72','a')+Pg('80,48 92,52 98,62 84,62','c')+Pg('26,60 2,58 2,66 26,70','a')+R(0,50,6,16,2,'b')
+ +R(34,64,26,6,2,'b')+R(52,82,4,12,1,'k')+R(74,82,4,12,1,'k')+R(38,93,52,4,2,'k')+R(86,68,24,4,1,'k')}
+function trooper(x,y,s,arm){return`<g transform="translate(${x} ${y}) scale(${s})">`+R(-9,20,7,18,2,'k')+R(2,20,7,18,2,'k')+R(-11,0,22,22,5,'a')+R(-6,-12,12,12,4,'b')+R(-4,-8,8,3.5,1.5,'c')
+ +R(-17,2,6,16,2,'b')+R(11,2,6,16,2,'b')+(arm?R(13,14,4,12,1,'k'):'')+R(-13,-4,7,8,2,'k')+'</g>'}
+function soldier(x,y,s){return`<g transform="translate(${x} ${y}) scale(${s})">`+R(-5,16,4,20,1.5,'k')+R(1,16,4,20,1.5,'k')+R(-6,-2,12,20,3,'a')+Ci(0,-7,5,'b')+R(-5,-9,10,3,1.5,'c')+Pg('-8,4 14,-4 15,-1 -7,8','k')+R(-9,0,4,12,2,'b')+'</g>'}
+function bodyOf(c,t,k){if(c==='inf')return soldier(30,94,1)+soldier(90,94,1)+soldier(46,88,1.12)+soldier(74,88,1.12)+soldier(60,84,1.22);
+ if(c==='ba')return trooper(32,84,.95,1)+trooper(88,84,.95,1)+trooper(60,80,1.1,1);
+ if(c==='veh')return k==='v'?vtol():k==='h'||k==='n'?hover():tank();
+ if(k==='q')return quad();const w=t==null?1:t<40?.84:t<60?.94:t<80?1.03:t<=100?1.12:1.22;return biped(w,k==='o'||k==='T',t!=null&&t<40,k==='t'||k==='T')}
+const FP=new DOMParser();
+// a mini starts as an unidentified sensor contact, a flat silhouette with a question mark, and is identified as it is painted
+// in the box a mini is an unidentified contact: a dark silhouette with only its outline showing. Priming, then paint, then the base fill it in.
+function fig(m){const c=fac(m.f).c,s=m.s,dk=x=>'color-mix(in srgb,'+x+' 45%,#0a0f0d)';
+  const P=s===0?['#0e2a22','#0e2a22','#0e2a22','#0e2a22']:s===1?['#cdd2cf','#b9bfbc','#b9bfbc','#8e9592']:s===2?[c[0],c[0],c[0],dk(c[0])]:[c[0],c[1],c[2],dk(c[0])];
+  const tw=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 148" class="fig s${s}" aria-hidden="true"><ellipse cx="60" cy="133" rx="50" ry="9" class="gs"/><ellipse cx="60" cy="131" rx="50" ry="8" class="gr"/><g class="u">${bodyOf(m.c,m.t,m.k)}</g></svg>`;
+  const e=document.importNode(FP.parseFromString(tw,'image/svg+xml').documentElement,true);['A','B','C','K'].forEach((k,i)=>e.style.setProperty('--'+k,P[i]));
+  e.style.setProperty('--G',s>=4?'#6f5d3a':s===1?'#aab1ae':'#26302d');e.style.setProperty('--E',s===0?'#5fd0b0':s===5?'#3ddc84':'rgba(0,0,0,.6)');return e}
+const purl=(p,big)=>p.src||'/_blob/'+(big?p.id:p.th||p.id);
+const cover=m=>m.photos.find(p=>p.id===m.cover)||m.photos[m.photos.length-1];
+const sw=f=>{const e=h('span',{class:'sw','aria-hidden':'true'});f.c.forEach(c=>{const i=h('i');i.style.background=c;e.append(i)});return e};
+const ticks=s=>h('div',{class:'ticks'+(s===5?' done':''),role:'img','aria-label':'Stage '+(s+1)+' of 6'},STAGE.map((_,i)=>h('i',{class:i<=s?'on':null})));
+const full=m=>m.n+(m.m?' '+m.m:'');
+
+// ---------- toast ----------
+let tt;function toast(t,undo,end){clearTimeout(tt);if(toast.end){toast.end();toast.end=null}const e=$('#toast');e.replaceChildren(h('span',{text:t}));e.hidden=false;toast.end=end;
+  if(undo)e.append(h('button',{type:'button',text:'Undo',onclick:()=>{toast.end=null;e.hidden=true;undo()}}));tt=setTimeout(()=>{e.hidden=true;if(toast.end){toast.end();toast.end=null}},9000)}
+
+// ---------- views ----------
+let V={novar:false,tab:'bay',fac:'',cls:'',grp:'fac',last:'none'};try{V={...V,...JSON.parse(localStorage.getItem('romMiniView')||'{}')}}catch(e){}
+let stageF=null,sel=null,lim=120;const keep=()=>{try{localStorage.setItem('romMiniView',JSON.stringify(V))}catch(e){}};
+let raf=0;function draw(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;paint()})}
+const all=()=>[...D.minis].map(([id,m])=>({...m,id}));
+const fopts=(s,first,v)=>{if(document.activeElement===s&&s.options.length)return;const ids=facIds(),sig=first+ids.map(i=>i+fac(i).n+fac(i).g).join();if(s._s!==sig){s._s=sig;s.replaceChildren(...(first?[h('option',{value:'',text:first})]:[]),...GROUPS.map(g=>{const l=ids.filter(i=>fac(i).g===g);return l.length?h('optgroup',{label:g},l.map(i=>h('option',{value:i,text:fac(i).n}))):null}).filter(Boolean))}if(v!=null)s.value=v;if(s.selectedIndex<0)s.selectedIndex=0};
+function unitsOf(f){return[...new Set([...fac(f).units,...[...D.minis.values()].filter(m=>m.f===f&&m.u).map(m=>m.u)])].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))}
+const dl=f=>$('#ul1').replaceChildren(...unitsOf(f).map(u=>h('option',{value:u})));
+function paint(){
+  $$('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===V.tab));if(V.novar&&V.tab==='var')V.tab='bay';$('[data-t=var]').hidden=V.novar;$('#vshow').checked=!V.novar;$$('[data-v]').forEach(s=>s.hidden=s.dataset.v!==V.tab);
+  $('#ref').textContent='ROM/MINI · '+D.minis.size+' on file';
+  if(V.tab==='bay')paintBay();else if(V.tab==='fac')paintFac();else if(V.tab==='var')paintVar();else if(V.tab==='lst')paintLists();else if(V.tab==='idx')paintIdx();else if(V.tab==='log')paintLog();else $('#arcph').textContent=mode==='db'?'Photos stay stored with this tracker. The file holds links to them, not the pictures.':'Photos are included in the file.'}
+function benchMini(a){const b=D.meta.get('bench');return a.find(m=>b&&m.id===b.id)||a.filter(m=>m.s>0&&m.s<5).sort((x,y)=>y.upd-x.upd)[0]||a.slice().sort((x,y)=>y.upd-x.upd)[0]}
+const setBench=id=>{D.meta.set('bench',{id});save('meta','bench');draw()};
+function paintTank(a){const m=benchMini(a),H=$('#hsub'),I=$('#tinfo');
+  if(!m){const g=fig({n:'Atlas',c:'mech',t:100,f:'none',s:0});H.replaceChildren(g);I.replaceChildren(h('b',{class:'n',text:ready?'The bench is empty':'Opening the archive…'}),ready?h('p',{text:'Log your first mini below. It starts as an outline and fills in with its faction’s colours as you paint it.'}):null);return}
+  const p=cover(m);H.replaceChildren(p?h('img',{src:purl(p,1),alt:'Photo of '+full(m),onerror:e=>e.target.replaceWith(fig(m))}):fig(m));const f=fac(m.f);
+  const pick=()=>{const l=a.filter(x=>x.s<5&&x.id!==m.id);if(!l.length){toast('Nothing else needs paint. Go buy more minis.');return}const w=l[Math.floor(Math.random()*l.length)];setBench(w.id);toast('ROM has spoken. Next on the bench: '+full(w))};
+  I.replaceChildren(h('div',{class:'over',text:'ON THE BENCH'}),h('b',{class:'n',text:full(m)}),h('p',{},f.n+(m.u?', '+m.u:'')),ticks(m.s),h('p',{text:m.s<5?STAGE[m.s]+'. Next: '+STAGE[m.s+1].toLowerCase()+'.':'Table ready. Cleared for deployment.'}),
+   h('div',{class:'row'},m.s<5?h('button',{type:'button',class:'go',text:'Mark '+STAGE[m.s+1].toLowerCase(),onclick:()=>{const id=m.id,o=D.minis.get(id);setBench(id);setStage(id,m.s+1);toast(full(m)+': '+STAGE[m.s+1].toLowerCase(),()=>{patch(id,{s:o.s,log:o.log})})}}):null,h('button',{type:'button',text:'Open dossier',onclick:()=>openMini(m.id)}),h('button',{type:'button',text:'Pick one for me',onclick:pick})))}
+function paintBay(){const a=all();paintTank(a);
+  $('#pipe').replaceChildren(...STAGE.map((s,i)=>{const b=h('button',{type:'button','aria-pressed':String(stageF===i),onclick:()=>{stageF=stageF===i?null:i;draw()}},h('b',{text:a.filter(m=>m.s===i).length}),h('span',{text:s}));b.style.setProperty('--k',STC[i]);return b}));
+  fopts($('#afac'),'',V.last);fopts($('#ffac'),'All factions',V.fac);fopts($('#bfac'),'Faction: no change');$('#fcls').value=V.cls;$('#fgrp').value=V.grp;if(document.activeElement!==$('#aunit')&&document.activeElement!==$('#bunit'))dl(V.last);
+  const q=norm($('#fq').value);const r=a.filter(m=>(stageF==null||m.s===stageF)&&(!V.fac||m.f===V.fac)&&(!V.cls||m.c===V.cls)&&(!q||q.split(' ').every(w=>norm([m.n,m.m,m.u,m.note,m.src,fac(m.f).n,(group(m.n,m.c)||{}).a].join(' ')).includes(w))));
+  $('#cnt').textContent=r.length===a.length?a.length+' minis':r.length+' of '+a.length;
+  const ids=facIds(),key={fac:m=>m.f,unit:m=>m.f+'|'+m.u,stage:m=>m.s,cls:m=>m.c,none:()=>''}[V.grp]||(m=>m.f);
+  const ord={fac:(x,y)=>ids.indexOf(x.f)-ids.indexOf(y.f),unit:(x,y)=>ids.indexOf(x.f)-ids.indexOf(y.f)||x.u.localeCompare(y.u,undefined,{numeric:true}),stage:(x,y)=>x.s-y.s,cls:(x,y)=>Object.keys(CLS).indexOf(x.c)-Object.keys(CLS).indexOf(y.c),none:()=>0}[V.grp]||(()=>0);
+  r.sort((x,y)=>ord(x,y)||(V.grp==='none'?y.made-x.made:0)||x.n.localeCompare(y.n)||x.id.localeCompare(y.id));
+  const fe=document.activeElement,fid=fe&&fe.dataset?fe.dataset.k:null,B=$('#bay');B.replaceChildren();let last,box;
+  if(!a.length){B.append(h('div',{class:'empty'},h('div',{class:'ghost'},[['mech',25],['mech',75,'o'],['veh',60],['inf',null]].map(([c,t,k])=>fig({n:'x',c,t,k,f:'none',s:0}))),ready?'Every mini you log stands in this bay.':'Waiting for the archive to answer…'))}
+  else if(!r.length)B.append(h('p',{class:'empty',text:'No minis match these filters.'}));
+  r.slice(0,lim).forEach(m=>{const k=key(m);if(k!==last){last=k;const g=r.filter(x=>key(x)===k),f=fac(m.f);box=h('div',{class:'cards'});if(V.grp!=='none')B.append(h('div',{class:'grp'},['fac','unit'].includes(V.grp)||!V.grp?sw(f):null,h('b',{text:V.grp==='stage'?STAGE[m.s]:V.grp==='cls'?CLS[m.c]:f.n+(V.grp==='unit'?': '+(m.u||'no unit'):'')}),h('span',{class:'hint',text:g.filter(x=>x.s===5).length+' of '+g.length+' table ready'})));B.append(box)}box.append(card(m))});
+  $('#more').hidden=r.length<=lim;$('#more').textContent='Show more ('+(r.length-lim)+' left)';if(fid){const n=B.querySelector('[data-k="'+CSS.escape(fid)+'"]');if(n)n.focus({preventScroll:true})}
+  $('#bulk').hidden=!sel;$('#selb').setAttribute('aria-pressed',!!sel);$('#selb').textContent=sel?'Stop selecting':'Select several';if(sel)$('#bn').textContent=sel.size+' selected'}
+function card(m){const p=cover(m),f=fac(m.f),on=sel&&sel.has(m.id);
+  return h('article',{class:'card'+(on?' sel':'')},h('button',{type:'button',class:'open','data-k':'o'+m.id,'aria-pressed':sel?String(on):null,'aria-label':(sel?'Select ':'Open ')+full(m),onclick:()=>{if(sel){sel.has(m.id)?sel.delete(m.id):sel.add(m.id);draw()}else openMini(m.id)}},
+    h('span',{class:'art'+(p?' ph':'')},p?h('img',{src:purl(p),alt:'',loading:'lazy',onerror:e=>e.target.replaceWith(fig(m))}):fig(m),m.photos.length>1?h('em',{text:m.photos.length+' photos'}):null),
+    h('span',{class:'tx'},h('b',{text:full(m)}),h('small',{},sw(f),m.u||f.n),h('small',{text:STAGE[m.s]+(m.t?' · '+m.t+' t':'')}))),ticks(m.s),
+    sel?null:h('button',{type:'button',class:'adv','data-k':'a'+m.id,disabled:m.s===5,text:m.s<5?'Mark '+STAGE[m.s+1].toLowerCase():'Cleared for duty',onclick:()=>{const o=D.minis.get(m.id);setStage(m.id,m.s+1);toast(full(m)+': '+STAGE[m.s+1].toLowerCase(),()=>patch(m.id,{s:o.s,log:o.log}))}}))}
+const IX={open:new Set(),lim:60};const WT=[['','Any weight'],['0-39','Light, under 40 t'],['40-59','Medium, 40 to 55 t'],['60-79','Heavy, 60 to 75 t'],['80-100','Assault, 80 to 100 t'],['101-9999','Super heavy, over 100 t']];
+function paintIdx(){fopts($('#ixf'),'',V.last);const L=$('#ixl');if(!UN.length){L.replaceChildren(h('p',{class:'empty',text:unitsErr?'The unit index did not load. Reload the page to try again. You can still log any mini by typing its name.':'Loading the unit index…'}));return}
+  const x=norm($('#ixq').value),w=x.split(' '),sq=x.replace(/ /g,''),c=$('#ixc').value,t=$('#ixt').value,y=+$('#ixy').value||0,[lo,hi]=($('#ixw').value||'0-9999').split('-').map(Number),wt=!!$('#ixw').value;let nv=0;
+  const r=CH.filter(g=>!c||g.c===c).map(g=>{let v=g.v.filter(u=>(!t||u.te===t)&&(y<1900||u.y<=y)&&(!wt||u.t!=null&&u.t>=lo&&u.t<=hi));let s=x?score(g,x,sq,w):1;if(x&&!s){v=v.filter(u=>sq.length>1&&u.mq.startsWith(sq)||w.every(z=>(u.x+' '+u.ax+' '+u.mx+' '+norm(u.ro)).includes(z)));s=v.length?v.some(u=>u.mq===sq)?2.5:2:0}nv+=s?v.length:0;return{g,v,s}}).filter(o=>o.s&&o.v.length).sort((a,b)=>b.s-a.s||a.g.x.localeCompare(b.g.x));
+  $('#ixn').textContent=nv.toLocaleString()+' units, '+r.length.toLocaleString()+' names';const have={};for(const m of D.minis.values()){const k=m.c+'|'+norm(m.n);have[k]=(have[k]||0)+1}
+  const add=u=>{if(!can())return;const id=mk(u.n,{f:$('#ixf').value,u:'',s:+$('#ixs').value,...pickF(u)});undoAdd([id],'Logged '+full(u)+' to '+fac($('#ixf').value).n);draw()};const fk=document.activeElement&&document.activeElement.dataset.k;
+  L.replaceChildren(...r.slice(0,IX.lim).map(({g,v})=>{const k=g.c+'|'+g.x,o=IX.open.has(k)||r.length===1;return h('div',{class:'ixr'+(o?' o':'')},h('button',{type:'button',class:'nm','data-k':'n'+k,'aria-expanded':String(o),onclick:()=>{IX.open.has(k)?IX.open.delete(k):IX.open.add(k);draw()}},h('b',{text:g.n}),g.a?h('small',{text:'aka '+g.a}):null,h('small',{text:[CLS[g.c],g.t!=null&&g.t+' t',v.length+(v.length===1?' variant':' variants'),'from '+Math.min(...v.map(u=>u.y)),pts(v)].filter(Boolean).join(' · ')}),have[k]?h('small',{class:'own',text:'You have '+have[k]}):null),
+    h('button',{type:'button','data-k':'a'+k,'aria-label':'Add '+g.n,text:'Add',onclick:()=>add(g)}),
+    o?h('ul',{},v.slice().sort((a,b)=>a.y-b.y||a.mx.localeCompare(b.mx,undefined,{numeric:true})).map(u=>h('li',{},h('div',{},u.m||'Standard',h('span',{text:[u.y,TECH[u.te],u.ro,u.t!=null&&u.t!==g.t&&u.t+' t',pts([u])].filter(Boolean).join(' · ')})),h('button',{type:'button','data-k':'v'+k+u.mx,'aria-label':'Add '+full(u),text:'Add',onclick:()=>add(u)})))):null)}),...(r.length?[]:[h('p',{class:'empty',text:'No units match. Try fewer filters.'})]));
+  $('#ixm').hidden=r.length<=IX.lim;$('#ixm').textContent='Show more ('+(r.length-IX.lim).toLocaleString()+' names left)';if(fk){const n=L.querySelector('[data-k="'+CSS.escape(fk)+'"]');if(n)n.focus({preventScroll:true})}}
+// ---------- points: Classic skill multipliers and the Alpha Strike skill rule, as MegaMek applies them ----------
+const BVM=[[2.42,2.31,2.21,2.10,1.93,1.75,1.68,1.59,1.50],[2.21,2.11,2.02,1.92,1.76,1.60,1.54,1.46,1.38],[1.93,1.85,1.76,1.68,1.54,1.40,1.35,1.28,1.21],[1.66,1.58,1.51,1.44,1.32,1.20,1.16,1.10,1.04],[1.38,1.32,1.26,1.20,1.10,1.00,0.95,0.90,0.85],[1.31,1.19,1.13,1.08,0.99,0.90,0.86,0.81,0.77],[1.24,1.12,1.07,1.02,0.94,0.85,0.81,0.77,0.72],[1.17,1.06,1.01,0.96,0.88,0.80,0.76,0.72,0.68],[1.10,0.99,0.95,0.90,0.83,0.75,0.71,0.68,0.64]];
+const bvOf=(b,g,p)=>Math.round(b*BVM[g][p]);
+const pvOf=(v,s)=>s===4?v:Math.max(1,s>4?v-(s-4)*(v>14?1+Math.floor((v-5)/10):1):v+(4-s)*(v>7?1+Math.floor((v-3)/5):1));
+// the variants an entry could be: the one named, or every one in service by the list's year
+const picks=(e,y)=>{const g=group(e.n,e.c);if(!g)return[];if(e.m){const u=g.v.find(v=>v.mx===norm(e.m));return u?[u]:[]}const v=y?g.v.filter(u=>u.y<=y):g.v;return v.length?v:g.v};
+const cost=(e,y)=>{const v=picks(e,y),b=span(v,'bv'),p=span(v,'pv');return{b:b&&b.map(x=>bvOf(x,e.g,e.p)),p:p&&p.map(x=>pvOf(x,e.s))}};
+const total=l=>{const T={b:[0,0],p:[0,0],miss:0,t:0};for(const e of l.it){const c=cost(e,l.y);if(!c.b){T.miss++;continue}T.b=T.b.map((x,i)=>x+c.b[i]);T.p=T.p.map((x,i)=>x+c.p[i]);T.t+=(picks(e,l.y)[0]||{}).t||0}return T};
+const bar=(v,k,max,cls)=>{const x=span(v,k),t=h('div',{class:'tr','aria-hidden':'true'}),s=h('span',{class:'sp2'});s.style.left=x[0]/max*100+'%';s.style.width=(x[1]-x[0])/max*100+'%';t.append(s);for(const n of new Set(v.map(u=>u[k]))){const i=h('i');i.style.left=n/max*100+'%';t.append(i)}return h('div',{class:'rg '+cls},k==='bv'?'BV ':'PV ',h('b',{text:rg(x)}),t)};
+const listOpts=(s,none)=>{const o=[...D.lists].filter(x=>!x[1].reg).sort((a,b)=>b[1].made-a[1].made),v=s.value,sig=o.map(([k,l])=>k+l.n).join();if(s._s!==sig||!s.options.length){s._s=sig;s.replaceChildren(...o.map(([k,l])=>h('option',{value:k,text:l.n})),h('option',{value:'',text:none}));if([...s.options].some(x=>x.value===v)&&v)s.value=v;else s.selectedIndex=0}};
+const newList=(n,o)=>{const id=uid();D.lists.set(id,cleanL({n,...o,made:Date.now()}));save('lists',id);return id};
+const patchL=(id,f,w)=>{const l=D.lists.get(id);if(!l)return;D.lists.set(id,{...l,...f});save('lists',id,w);draw()};
+const entry=(u,mid)=>({id:uid(),mid:mid||'',n:u.n,m:u.m||'',c:u.c,g:4,p:((group(u.n,u.c)||{}).v||[]).some(v=>v.k==='8'&&(!u.m||v.mx===norm(u.m)))?8:5,s:4});
+const putIn=(id,es,t)=>{const was=D.lists.get(id);if(!was)return;if(was.it.length+es.length>200){toast('A list holds 200 units at most.');return}patchL(id,{it:[...was.it,...es]});toast(t,()=>{const l=D.lists.get(id),x=new Set(es.map(e=>e.id));if(l)patchL(id,{it:l.it.filter(e=>!x.has(e.id))})})};
+const vlabel=u=>(u.m||'Standard')+', '+u.y+', BV '+nf(u.bv)+', PV '+u.pv;
+const vopts=(g,cur,y,first)=>{const v=g.v.filter(u=>!y||u.y<=y||u.mx===norm(cur)).sort((a,b)=>a.y-b.y||a.mx.localeCompare(b.mx,undefined,{numeric:true}));const s=h('select',{},h('option',{value:'',text:first}),v.filter(u=>u.m).map(u=>h('option',{value:u.m,text:vlabel(u)})));const hit=cur&&v.find(u=>u.mx===norm(cur));if(cur&&!hit)s.append(h('option',{value:cur,text:cur+' (no points on file)'}));s.value=hit?hit.m:cur||'';return s};
+
+// ---------- variants ----------
+const VX={open:new Set(),lim:40};
+function paintVar(){const L=$('#vlist');$('#vn').textContent='';listOpts($('#vl'),'A new list');if(!UN.length){L.replaceChildren(h('p',{class:'empty',text:unitsErr?'The unit index did not load. Reload the page to try again.':'Loading the unit index…'}));return}
+  const ae=document.activeElement;
+  const x=norm($('#vq').value),sq=x.replace(/ /g,''),w=x.split(' '),t=$('#vt').value,y=+$('#vy').value||0,own=$('#vs').value==='own',o=$('#vo').value;const mine=new Map();for(const[id,m]of D.minis){const k=m.c+'|'+norm(m.n);mine.has(k)?mine.get(k).push(id):mine.set(k,[id])}
+  const R=CH.filter(g=>!own||mine.has(g.c+'|'+g.x)).map(g=>{let v=g.v.filter(u=>(!t||u.te===t)&&(y<1900||u.y<=y)),s=x?score(g,x,sq,w):1;if(x&&!s){v=v.filter(u=>sq.length>1&&u.mq.startsWith(sq)||w.every(z=>(u.x+' '+u.ax+' '+u.mx).includes(z)));s=v.length?2:0}return{g,v,s,b:span(v,'bv'),p:span(v,'pv')}}).filter(r=>r.s&&r.v.length);
+  const sort={n:(a,b)=>b.s-a.s||a.g.x.localeCompare(b.g.x),bv:(a,b)=>a.b[0]-b.b[0],pv:(a,b)=>a.p[0]-b.p[0],sb:(a,b)=>b.b[1]-b.b[0]-a.b[1]+a.b[0],sp:(a,b)=>b.p[1]-b.p[0]-a.p[1]+a.p[0]}[o];R.sort(sort);const S=R.slice(0,VX.lim),mb=Math.max(1,...S.map(r=>r.b[1])),mp=Math.max(1,...S.map(r=>r.p[1]));
+  const lost=own?[...D.minis.values()].filter(m=>!group(m.n,m.c)).length:0;$('#vn').textContent=nf(R.length)+' names';const fk=ae&&ae.dataset?ae.dataset.k:null;
+  const add=u=>{if(!can())return;let id=$('#vl').value;if(!D.lists.has(id)){id=newList('New force list',{y:y>=1900?y:0});listOpts($('#vl'),'A new list');$('#vl').value=id}putIn(id,[entry(u)],'Added '+full(u)+' to '+D.lists.get(id).n)};
+  L.replaceChildren(...S.map(({g,v})=>{const k=g.c+'|'+g.x,op=VX.open.has(k),my=mine.get(k)||[];return h('div',{class:'vr'+(op?' o':'')},h('button',{type:'button',class:'nm','data-k':'q'+k,'aria-expanded':String(op),onclick:()=>{op?VX.open.delete(k):VX.open.add(k);draw()}},h('b',{text:g.n}),h('small',{text:[g.a&&'aka '+g.a,g.t!=null&&g.t+' t',v.length+(v.length===1?' variant':' variants'),my.length&&'you have '+my.length].filter(Boolean).join(' · ')})),bar(v,'bv',mb,'cb'),bar(v,'pv',mp,'as'),
+    op?h('div',{class:'vb'},my.length?h('div',{class:'own2'},my.map((id,i)=>{const m=D.minis.get(id),s=vopts(g,m.m,0,'No set variant');s.id='vm-'+id;s.dataset.k='m'+id;s.addEventListener('change',()=>{const was=m.m;patch(id,{m:s.value});toast(g.n+(s.value?' set to '+s.value:' has no set variant'),()=>patch(id,{m:was}))});return h('label',{for:s.id},h('span',{},'Your '+g.n+(my.length>1?' '+(i+1):'')+' ',h('small',{text:[m.u||fac(m.f).n,STAGE[m.s].toLowerCase()].join(', ')})),s)})):null,
+      h('table',{},h('thead',{},h('tr',{},h('th',{text:'Variant'}),h('th',{class:'num',text:'BV'}),h('th',{class:'num',text:'PV'}),h('th',{},h('span',{style:'position:absolute;clip-path:inset(50%)',text:'Add'})))),h('tbody',{},v.slice().sort(o==='pv'||o==='sp'?(a,b)=>a.pv-b.pv:o==='n'?(a,b)=>a.y-b.y||a.mx.localeCompare(b.mx,undefined,{numeric:true}):(a,b)=>a.bv-b.bv).map(u=>h('tr',{},h('td',{},u.m||'Standard',h('small',{text:[u.y,TECH[u.te],u.ro].filter(Boolean).join(' · ')})),h('td',{class:'num',text:nf(u.bv)}),h('td',{class:'num',text:u.pv}),h('td',{},h('button',{type:'button','data-k':'l'+k+u.mx,'aria-label':'Add '+full(u)+' to a list',text:'Add',onclick:()=>add(u)}))))))):null)}),
+    ...(R.length?[]:[h('p',{class:'empty',text:own&&!x?'Log some minis first, or switch Show to every unit.':'Nothing matches. Try fewer filters.'})]),...(lost?[h('p',{class:'hint',style:'margin-top:10px',text:lost+(lost===1?' mini has a name':' minis have names')+' that are not in the unit index, so there are no points for '+(lost===1?'it':'them')+'.'})]:[]));
+  $('#vm').hidden=R.length<=VX.lim;$('#vm').textContent='Show more ('+nf(R.length-VX.lim)+' left)';if(fk){const n=L.querySelector('[data-k="'+CSS.escape(fk)+'"]');if(n)n.focus({preventScroll:true})}}
+
+// ---------- sheet links and filed lists ----------
+const safe=t=>{t=String(t||'').trim();if(!t||/\s/.test(t))return'';if(!/^[a-z][a-z0-9+.-]*:/i.test(t))t='https://'+t;try{const u=new URL(t.replace(/^http:/i,'https:'));return u.protocol==='https:'&&u.hostname.includes('.')?u.href:''}catch(e){return''}};
+const openA=l=>h('a',{class:'lk',href:safe(l.fl),target:'_blank',rel:'noopener noreferrer',text:'Open in Flechs Sheets','aria-label':'Open '+l.n+' in Flechs Sheets'});
+function linkBox(id,pre){const i=h('input',{id:pre+id,type:'url',inputmode:'url',autocomplete:'off',spellcheck:'false',placeholder:'Paste the link to this force',value:D.lists.get(id).fl,oninput:e=>{const v=e.target.value.trim();if(v.length>20000){up(1);return}patchL(id,{fl:v},500);up()}}),out=h('span',{style:'display:contents'}),bad=h('span',{class:'red',role:'status'});
+  const up=long=>{const l=D.lists.get(id);if(!l)return;if(i!==document.activeElement&&i.value!==l.fl)i.value=l.fl;const ok=safe(l.fl);if(out._h!==ok+l.n){out._h=ok+l.n;out.replaceChildren(...(ok&&pre==='fl'?[openA(l)]:[]))}bad.textContent=long===1?'That link is too long to save.':l.fl&&!ok?'That doesn’t look like a web link. It should start with https://':'';bad.hidden=!bad.textContent};
+  up();return{el:h('div',{class:'fx'},h('label',{for:pre+id},'Flechs Sheets link',i),out,bad),up}}
+const RO=new Map();
+const fileList=(id,on)=>{const n=D.lists.get(id).n;patchL(id,{reg:on});toast(on?'Filed '+n+' with your regular lists':n+' is back with your working lists',()=>patchL(id,{reg:!on}))};
+function paintRegs(){const B=$('#regs'),ids=[...D.lists].filter(x=>x[1].reg).sort((a,b)=>a[1].n.localeCompare(b[1].n,undefined,{numeric:true})).map(x=>x[0]);$('#regsec').hidden=!ids.length;$('#regn').textContent=ids.length||'';for(const[k,c]of RO)if(!ids.includes(k)){c.el.remove();RO.delete(k)}
+  ids.forEach((id,i)=>{let c=RO.get(id);if(!c){c=regRow(id);RO.set(id,c)}if(B.children[i]!==c.el)B.insertBefore(c.el,B.children[i]||null);c.up()})}
+function regRow(id){let open=false;const nb=h('b'),sm=h('small'),lk=h('span',{style:'display:contents'}),ul=h('ul'),box=linkBox(id,'rl'),more=h('div',{hidden:true},ul,box.el,h('div',{class:'row',style:'margin-top:10px'},h('button',{type:'button',text:'Take back out to edit',onclick:()=>fileList(id,false)}),h('button',{type:'button',text:'Copy as text',onclick:()=>copyT(id)})));
+  const btn=h('button',{type:'button',class:'nm','aria-expanded':'false',onclick:()=>{open=!open;more.hidden=!open;btn.setAttribute('aria-expanded',open);el.classList.toggle('o',open)}},nb,sm);
+  const el=h('div',{class:'rr'},h('div',{class:'top'},btn,lk,h('button',{type:'button',text:'Make a working copy',onclick:()=>{if(can())dupe(id,D.lists.get(id).n)}})),more);
+  return{el,up:()=>{const l=D.lists.get(id),T=total(l),ok=safe(l.fl);nb.textContent=l.n;sm.textContent=l.it.length+(l.it.length===1?' unit':' units')+' · '+rg(T.b)+' BV · '+rg(T.p)+' PV'+(T.miss?' · '+T.miss+' not in the totals':'')+(l.y?' · '+l.y:'')+(ok?'':' · no Flechs link yet');if(lk._h!==ok+l.n){lk._h=ok+l.n;lk.replaceChildren(...(ok?[openA(l)]:[]))}box.up();
+    ul.replaceChildren(...(l.it.length?l.it.map(e=>{const c=cost(e,l.y);return h('li',{},h('b',{text:e.n+' '+(e.m||'(any variant)')}),h('span',{text:e.g+'/'+e.p+' '+(c.b?rg(c.b):'?')+' BV · Skill '+e.s+' '+(c.p?rg(c.p):'?')+' PV'}))}):[h('li',{class:'hint',text:'No units on this list.'})]))}}}
+const copyT=async id=>{try{await navigator.clipboard.writeText(asText(D.lists.get(id)));toast('List copied.')}catch(e){toast('Copy was blocked by the browser.')}};
+const dupe=(id,name)=>{const o=D.lists.get(id),n=newList(name,{...o,reg:false,fl:'',it:o.it.map(e=>({...e,id:uid()}))});toast('Copied '+o.n+'. Add a new Flechs link if you change it.',()=>{D.lists.delete(n);save('lists',n);draw()});draw();requestAnimationFrame(()=>requestAnimationFrame(()=>{const c=LC.get(n);if(c)c.el.scrollIntoView({block:'start'})}))};
+
+// ---------- force lists: each card is built once, then only its numbers and rows change, so typing is never interrupted ----------
+const LC=new Map();
+function paintLists(){paintRegs();const B=$('#lists'),ids=[...D.lists].filter(x=>!x[1].reg).sort((a,b)=>b[1].made-a[1].made||a[0].localeCompare(b[0])).map(x=>x[0]);for(const[k,c]of LC)if(!ids.includes(k)){c.el.remove();LC.delete(k)}
+  const e0=B.querySelector('.empty');if(e0)e0.remove();if(!ids.length)B.append(h('p',{class:'empty',text:ready?D.lists.size?'No working lists right now. Create one above, or make a copy of a regular.':'No lists yet. Create one above, then add minis you own or anything in the unit index.':'Opening the archive…'}));
+  ids.forEach((id,i)=>{let c=LC.get(id);if(!c){c=listCard(id);LC.set(id,c)}if(B.children[i]!==c.el)B.insertBefore(c.el,B.children[i]||null);c.up()})}
+function listCard(id){const get=()=>D.lists.get(id),l=get(),q=k=>id+k,num=(k,lab,key,ph)=>h('label',{for:q(k)},lab,h('input',{id:q(k),type:'number',min:0,inputmode:'numeric',placeholder:ph,value:l[key]||'',oninput:e=>patchL(id,{[key]:lim0(e.target.value)},500)}));
+  const ttl=h('span'),tot=h('div',{class:'tot'}),rows=h('div'),sg=h('ul',{id:q('u'),role:'listbox',hidden:true}),ai=h('input',{id:q('a'),autocomplete:'off',spellcheck:'false',placeholder:'Atlas, AS7-D, Timber Wolf…',role:'combobox','aria-expanded':'false','aria-controls':q('u'),'aria-autocomplete':'list'});let R=[],at=-1;
+  const shut=()=>{sg.hidden=true;ai.setAttribute('aria-expanded','false');ai.removeAttribute('aria-activedescendant')},mark=i=>{at=i;[...sg.children].forEach((x,j)=>x.setAttribute('aria-selected',j===i));const x=sg.children[i];if(x){ai.setAttribute('aria-activedescendant',x.id);if(x.offsetTop<sg.scrollTop||x.offsetTop+x.offsetHeight>sg.scrollTop+sg.clientHeight)sg.scrollTop=x.offsetTop}};
+  const pick=o=>{if(!can())return;ai.value='';shut();putIn(id,[entry(o.u,o.mid)],'Added '+full(o.u)+' to '+get().n);ai.focus()};
+  ai.addEventListener('input',()=>{const x=norm(ai.value),w=x.split(' '),used=new Set(get().it.map(e=>e.mid)),y=get().y;const mine=x?[...D.minis].filter(([k,m])=>!used.has(k)&&w.every(z=>norm([m.n,m.m,m.u,(group(m.n,m.c)||{}).a].join(' ')).includes(z))).slice(0,8).map(([k,m])=>({u:m,mid:k,t:['Your mini',STAGE[m.s].toLowerCase(),m.u].filter(Boolean).join(', ')})):[];
+    R=[...mine,...find(ai.value).filter(u=>u.any||!y||u.y<=y).map(u=>({u,t:factsOf(u)}))];sg.replaceChildren(...R.map((o,i)=>h('li',{role:'option',id:q('o'+i),onpointerdown:e=>e.preventDefault(),onclick:()=>pick(o)},h('b',{text:full(o.u)}),h('span',{text:o.t}))));sg.hidden=!R.length;sg.scrollTop=0;ai.setAttribute('aria-expanded',!!R.length);if(R.length)mark(0)});
+  ai.addEventListener('blur',shut);ai.addEventListener('keydown',e=>{if(sg.hidden)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();mark((at+(e.key==='ArrowDown'?1:-1)+R.length)%R.length)}else if(e.key==='Enter'&&R[at]){e.preventDefault();pick(R[at])}else if(e.key==='Escape')shut()});
+  const bulk=h('select',{id:q('b'),onchange:e=>{const f=e.target.value;e.target.value='';if(!f||!can())return;const used=new Set(get().it.map(x=>x.mid)),a=all().filter(m=>m.s===5&&!used.has(m.id)&&(f==='*'||m.f===f));a.length?putIn(id,a.map(m=>entry(m,m.id)),'Added '+a.length+' table-ready minis'):toast('No more table-ready minis to add.')}});
+  const lbox=linkBox(id,'fl');const el=h('div',{class:'sec lst'},h('h2',{},ttl),h('div',{class:'lh'},h('label',{for:q('n')},'List name',h('input',{id:q('n'),maxlength:80,value:l.n,oninput:e=>patchL(id,{n:e.target.value||'Unnamed list'},500)})),num('bl','BV limit','bl','None'),num('pl','PV limit','pl','None'),num('y','Campaign year','y','Any')),tot,rows,
+    h('div',{class:'row',style:'margin-top:10px'},h('label',{class:'sug',for:q('a'),style:'flex:2 1 240px'},'Add a unit',ai,sg),h('label',{for:q('b'),style:'flex:1 1 200px'},'Add table-ready minis from',bulk)),
+    lbox.el,h('details',{},h('summary',{text:'Notes'}),h('textarea',{rows:3,id:q('t'),'aria-label':'List notes',maxlength:2000,oninput:e=>patchL(id,{note:e.target.value},500)},l.note)),
+    h('div',{class:'row',style:'margin-top:10px'},h('button',{type:'button',class:'go',text:'File as a regular',onclick:()=>fileList(id,true)}),h('button',{type:'button',text:'Copy as text',onclick:()=>copyT(id)}),h('button',{type:'button',text:'Duplicate',onclick:()=>{const n=get().n;dupe(id,n.slice(0,73)+' (copy)')}}),h('span',{class:'sp'}),h('button',{type:'button',class:'red',text:'Delete list',onclick:()=>{const o=get();D.lists.delete(id);save('lists',id);draw();toast('Deleted '+o.n,()=>{D.lists.set(id,o);save('lists',id);draw()})}})));
+  const setE=(e,f)=>patchL(id,{it:get().it.map(x=>x.id===e.id?{...x,...f}:x)});let sig='';
+  const up=()=>{const l=get(),T=total(l);ttl.textContent=l.n;lbox.up();const box=(x,lim,nm,u)=>{const over=lim&&x[0]>lim,may=lim&&!over&&x[1]>lim;return h('div',{class:over?'ovr':may?'may':null},h('b',{text:rg(x)}),nm,lim?h('span',{text:over?nf(x[0]-lim)+' over the '+nf(lim)+' limit':may?'Could go '+nf(x[1]-lim)+' over '+nf(lim):nf(lim-x[1])+' left of '+nf(lim)}):null)};
+    tot.replaceChildren(box(T.b,l.bl,'Classic BV'),box(T.p,l.pl,'Alpha Strike PV'),h('div',{},h('b',{text:l.it.length}),(l.it.length===1?'unit, ':'units, ')+nf(Math.round(T.t*10)/10)+' t',T.miss?h('span',{style:'color:#ff8a8a',text:T.miss+' not in the totals'}):null));
+    const ids=facIds().filter(f=>[...D.minis.values()].some(m=>m.f===f&&m.s===5)),bs=ids.map(f=>f+fac(f).n).join();if(bulk._s!==bs){bulk._s=bs;bulk.replaceChildren(h('option',{value:'',text:ids.length?'Choose…':'None are table ready yet'}),...(ids.length?[h('option',{value:'*',text:'Every faction'})]:[]),...ids.map(f=>h('option',{value:f,text:fac(f).n})))}
+    for(const[k,v]of[['n',l.n],['bl',l.bl||''],['pl',l.pl||''],['y',l.y||'']]){const i=el.querySelector('#'+CSS.escape(q(k)));if(i!==document.activeElement&&i.value!==String(v))i.value=v}
+    const ns=JSON.stringify([l.it,l.y,UN.length,l.it.map(e=>{const m=D.minis.get(e.mid);return m?[m.s,m.f,m.u,m.cover,m.photos.length,fac(m.f).c]:0}),[...D.minis.values()].map(m=>m.c+m.n)]);if(ns===sig)return;sig=ns;const fk=document.activeElement&&rows.contains(document.activeElement)?document.activeElement.id:null;
+    const have={};for(const m of D.minis.values()){const k=m.c+'|'+norm(m.n);have[k]=(have[k]||0)+1}
+    rows.replaceChildren(...(l.it.length?l.it.map(e=>{const m=e.mid&&D.minis.get(e.mid),g=group(e.n,e.c),c=cost(e,l.y),pk=picks(e,l.y),p=m&&cover(m),k=q(e.id);const sel=(nm,key,hi)=>{const s=h('select',{id:k+key,onchange:x=>setE(e,{[key]:+x.target.value})},Array.from({length:hi+1},(_,i)=>h('option',{value:i,text:i})));s.value=e[key];return h('label',{for:k+key},nm,s)};
+      const vs=g?vopts(g,e.m,l.y,'Any variant, '+picks({...e,m:''},l.y).length+' to pick from'):null;if(vs){vs.id=k+'v';vs.setAttribute('aria-label','Variant of '+e.n);vs.addEventListener('change',()=>setE(e,{m:vs.value}))}
+      const st=m?[m.u||fac(m.f).n,STAGE[m.s].toLowerCase()].join(', '):have[e.c+'|'+norm(e.n)]?'Not tied to one of your minis':'You have no mini for this';
+      return h('div',{class:'en'},h('div',{class:'pic'},p?h('img',{src:purl(p),alt:'',onerror:x=>x.target.replaceWith(fig(m))}):fig(m||{n:e.n,c:e.c,t:g?g.t:null,k:g?g.k:'',f:'none',s:0})),h('div',{},h('b',{text:e.n}),h('small',{class:m?m.s===5?null:'warn':have[e.c+'|'+norm(e.n)]?null:'warn',text:st}),pk.length===1&&l.y&&pk[0].y>l.y?h('small',{class:'warn',text:'Not built until '+pk[0].y}):null),h('div',{class:'vs'},vs||h('small',{class:'warn',text:'Not in the unit index, so it has no points'})),
+        h('div',{class:'pt'},sel('Gunnery','g',8),sel('Piloting','p',8),h('strong',{},c.b?rg(c.b):'?',h('span',{text:'BV'}))),h('div',{class:'pt'},sel('Skill','s',7),h('strong',{},c.p?rg(c.p):'?',h('span',{text:'PV'}))),
+        h('button',{type:'button',class:'x red','aria-label':'Take '+e.n+' off the list',text:'✕',onclick:()=>{const was=get().it;patchL(id,{it:was.filter(x=>x.id!==e.id)});toast('Took '+e.n+' off the list',()=>{if(get())patchL(id,{it:was})})}}))}):[h('p',{class:'empty',text:'Nothing on this list yet. Add a unit below.'})]));
+    if(fk){const n=document.getElementById(fk);if(n)n.focus({preventScroll:true})}};
+  return{el,up}}
+const asText=l=>{const T=total(l);return[l.n,'Classic: '+rg(T.b)+' BV'+(l.bl?' of '+nf(l.bl):''),'Alpha Strike: '+rg(T.p)+' PV'+(l.pl?' of '+nf(l.pl):''),...(safe(l.fl)?['Flechs Sheets: '+safe(l.fl)]:[]),'',...l.it.map(e=>{const c=cost(e,l.y);return'- '+e.n+' '+(e.m||'(any variant)')+', '+e.g+'/'+e.p+': '+(c.b?rg(c.b):'?')+' BV; Skill '+e.s+': '+(c.p?rg(c.p):'?')+' PV'}),...(l.note?['',l.note]:[])].join('\n')};
+function paintFac(){const a=all(),q=norm($('#facq').value),own=$('#facown').value==='own';const ids=facIds().filter(i=>(!own||a.some(m=>m.f===i))&&(!q||norm(fac(i).n+' '+fac(i).g+' '+fac(i).units.join(' ')).includes(q)));const B=$('#facs');B.replaceChildren();
+  GROUPS.forEach(g=>{const l=ids.filter(i=>fac(i).g===g);if(!l.length)return;B.append(h('div',{class:'grp'},h('b',{text:g})),h('div',{class:'fl'},l.map(i=>{const f=fac(i),n=a.filter(m=>m.f===i),r=n.filter(m=>m.s===5).length;const bar=h('i');bar.style.width=(n.length?r/n.length*100:0)+'%';return h('button',{type:'button',class:'fr'+(n.length?'':' none'),onclick:()=>openFac(i)},sw(f),h('b',{text:f.n}),h('small',{text:n.length?r+'/'+n.length+' ready':'none'}),n.length?h('div',{class:'pb'},bar):null)})))});
+  if(!ids.length)B.append(h('p',{class:'empty',text:own?'No minis are assigned to a faction yet.':'No faction matches that search.'}))}
+function paintLog(){const a=all(),y=String(new Date().getFullYear()),mo=today().slice(0,7);const fin=a.map(m=>m.s===5&&m.log.filter(l=>l.s===5).pop()).filter(Boolean);
+  $('#nums').replaceChildren(...[[a.filter(m=>m.s===5).length+'/'+a.length,'table ready'],[fin.filter(l=>l.d.startsWith(mo)).length,'finished this month'],[fin.filter(l=>l.d.startsWith(y)).length,'finished in '+y],[a.filter(m=>m.s<1).length,'still in the box']].map(([n,t])=>h('div',{},h('b',{text:n}),t)));
+  const ph=a.flatMap(m=>m.photos.map(p=>({p,m}))).sort((x,z)=>z.p.at-x.p.at).slice(0,30);$('#gal').replaceChildren(...(ph.length?ph.map(({p,m})=>h('button',{type:'button',onclick:()=>openMini(m.id,p.id)},h('img',{src:purl(p),alt:'',loading:'lazy'}),h('span',{text:full(m)+', '+STAGE[p.s].toLowerCase()}))):[h('p',{class:'hint',text:'Photos you attach to a mini show up here, newest first.'})]));
+  const lg=a.flatMap(m=>m.log.map(l=>({l,m}))).sort((x,z)=>z.l.at-x.l.at).slice(0,150);$('#logl').replaceChildren(...(lg.length?lg.map(({l,m})=>h('li',{},h('time',{datetime:l.d,text:nice(l.d)}),h('span',{},h('button',{type:'button',text:full(m),onclick:()=>openMini(m.id)}),' moved to '+STAGE[l.s].toLowerCase()))):[h('li',{class:'hint',text:'Each time a mini moves up a stage, it is recorded here with the date.'})]))}
+
+// ---------- adding ----------
+const mk=(n,o)=>{const id=uid()+(Math.random()*1e4|0);D.minis.set(id,cleanM({n,f:'none',...o,made:Date.now(),upd:Date.now(),log:o.s?[{s:o.s,d:today(),at:Date.now()}]:[]}));save('minis',id);return id};
+const common=()=>({f:$('#afac').value,u:$('#aunit').value.trim(),s:+$('#astage').value});
+const undoAdd=(ids,t)=>toast(t,()=>{ids.forEach(i=>{D.minis.delete(i);save('minis',i)});draw()});
+const can=()=>{if(ready)return true;toast('The archive has not answered yet, so nothing can be saved.');return false};
+let picked=null,res=[],act=-1;
+const AN=$('#aname'),AL=$('#alist');
+const shut=()=>{AL.hidden=true;AN.setAttribute('aria-expanded','false');AN.removeAttribute('aria-activedescendant');act=-1};
+const choose=u=>{picked=u;AN.value=u.n+(u.m?' '+u.m:'');shut()};
+const mark=i=>{act=i;[...AL.children].forEach((l,j)=>l.setAttribute('aria-selected',j===i));if(AL.children[i]){AN.setAttribute('aria-activedescendant',AL.children[i].id);const l=AL.children[i];if(l.offsetTop<AL.scrollTop)AL.scrollTop=l.offsetTop;else if(l.offsetTop+l.offsetHeight>AL.scrollTop+AL.clientHeight)AL.scrollTop=l.offsetTop+l.offsetHeight-AL.clientHeight}};
+AN.addEventListener('input',()=>{picked=null;res=find(AN.value);AL.replaceChildren(...res.map((u,i)=>h('li',{role:'option',id:'al'+i,onpointerdown:e=>e.preventDefault(),onclick:()=>choose(u)},h('b',{text:u.n+(u.m?' '+u.m:'')}),h('span',{text:factsOf(u)}))));AL.hidden=!res.length;AL.scrollTop=0;AN.setAttribute('aria-expanded',!!res.length);if(res.length)mark(0)});
+AN.addEventListener('blur',shut);
+AN.addEventListener('keydown',e=>{if(AL.hidden)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();mark((act+(e.key==='ArrowDown'?1:-1)+res.length)%res.length)}else if(e.key==='Enter'&&res[act]){const exact=norm(full(res[act]))===norm(AN.value);choose(res[act]);if(!exact)e.preventDefault()}else if(e.key==='Escape')shut()});
+const look=t=>{const x=norm(t);if(!x)return null;const g=CH.find(u=>u.x===x)||CH.find(u=>u.ax===x)||VM.get(x)||CH.find(u=>u.x===x+' battle armor');if(g)return g;const l=CH.filter(u=>u.x.startsWith(x+' '));return l.length===1?l[0]:null};
+const raw=t=>({n:t,c:/battle ?armou?r|elemental/i.test(t)?'ba':/platoon|infantry|squad/i.test(t)?'inf':/\btank\b|carrier|vtol/i.test(t)?'veh':'mech',t:null,m:'',k:''});
+const pickF=u=>({c:u.c,t:u.t,m:u.m,k:u.k});
+$('#addf').addEventListener('submit',e=>{e.preventDefault();const t=AN.value.trim();if(!t){AN.focus();return}if(!can())return;const u=picked||look(t)||raw(t),n=Math.max(1,Math.min(50,parseInt($('#acount').value)||1)),ids=[];for(let i=0;i<n;i++)ids.push(mk(u.n,{...common(),...pickF(u)}));undoAdd(ids,'Logged '+(n>1?n+' × ':'')+u.n);AN.value='';$('#acount').value=1;picked=null;shut();AN.focus();draw()});
+$('#abulk').addEventListener('click',async()=>{if(!can())return;await unitsReady;const ids=[];$('#alist2').value.split('\n').forEach(l=>{l=l.trim();if(!l||ids.length>=500)return;let n=1,x=l.match(/^(\d{1,2})\s*[x×]\s*(.+)$/i);if(x){n=+x[1];l=x[2]}else if(x=l.match(/^(.+?)\s+[x×]\s*(\d{1,2})$/i)){n=+x[2];l=x[1]}const u=look(l)||raw(l);for(let i=0;i<Math.max(1,Math.min(50,n));i++)ids.push(mk(u.n,{...common(),...pickF(u)}))});if(ids.length){$('#alist2').value='';undoAdd(ids,'Logged '+ids.length+' minis');draw()}});
+
+// ---------- mini dossier ----------
+let dm=null,df=null,view=null,busy='';
+const dlg=$('#dlg');const shown=()=>{if(!dlg.open)dlg.showModal();dlg.scrollTop=0};
+$('#dx').addEventListener('click',()=>dlg.close());dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});dlg.addEventListener('close',()=>{dm=df=view=null;busy='';draw()});
+const opt=(o,v)=>Object.entries(o).map(([k,t])=>{const e=h('option',{value:k,text:t});e.selected=String(k)===String(v);return e});
+const inp=(id,lab,v,fn,x={})=>h('label',{for:id,class:x.w?'w':null},lab,h(x.area?'textarea':'input',{id,value:v??'',type:x.area?null:x.type||'text',rows:x.area||null,list:x.list,placeholder:x.ph,maxlength:x.max||200,oninput:e=>fn(e.target.value)}));
+function openMini(id,pid){const m=D.minis.get(id);if(!m)return;dm=id;df=null;view=pid||null;$('#dttl').textContent=full(m);dl(m.f);
+  const fs=h('select',{id:'dfac',onchange:e=>{patch(id,{f:e.target.value});dl(e.target.value);refresh()}});fopts(fs,'',m.f);
+  const T=()=>{$('#dttl').textContent=full(D.minis.get(id))};
+  $('#dbody').replaceChildren(h('div',{class:'two'},h('div',{class:'big',id:'dbig'}),h('div',{class:'ff'},
+    inp('dn','Name',m.n,v=>{patch(id,{n:v||'Unnamed'},500);T()},{w:1,max:80}),inp('dm','Model or variant',m.m,v=>{patch(id,{m:v},500);T();facts()},{max:60,ph:'AS7-D',list:'vl'}),inp('dt','Tons',m.t,v=>{patch(id,{t:v===''?null:Number(v)},500);big()},{type:'number'}),
+    h('label',{for:'dcls',class:'w'},'Type',h('select',{id:'dcls',onchange:e=>{patch(id,{c:e.target.value,k:''});big();facts()}},opt(CLS,m.c))),h('datalist',{id:'vl'},((group(m.n,m.c)||{}).v||[]).filter(v=>v.m).map(v=>h('option',{value:v.m}))),h('p',{class:'hint w',id:'dfacts'}),h('label',{for:'dfac',class:'w'},'Faction',fs),
+    inp('du','Unit',m.u,v=>patch(id,{u:v},500),{list:'ul1',max:80,ph:'Regiment, lance, Star'}),inp('ds','Source',m.src,v=>patch(id,{src:v},500),{max:80,ph:'Box set, metal, print'}))),
+   h('div',{},h('h3',{text:'Paint stage'}),h('div',{class:'steps',id:'dsteps'})),
+   h('div',{},h('h3',{text:'Photo record'}),h('div',{class:'phs',id:'dph'}),h('p',{class:'hint',id:'dpm',role:'status',style:'margin-top:6px'})),
+   h('div',{id:'drec'}),inp('dnote','Notes and paint changes for this mini',m.note,v=>patch(id,{note:v},500),{area:4,max:4000}),
+   h('div',{class:'row'},h('button',{type:'button',text:'Put on the bench',onclick:()=>{setBench(id);dlg.close();scrollTo({top:0})}}),h('button',{type:'button',text:'Add another like this',onclick:()=>{const o=D.minis.get(id);const n=mk(o.n,{...o,s:0,photos:[],cover:'',note:''});dlg.close();undoAdd([n],'Logged another '+o.n)}}),h('span',{class:'sp'}),h('button',{type:'button',class:'red',text:'Remove this mini',onclick:()=>{const o=D.minis.get(id);D.minis.delete(id);save('minis',id);dlg.close();toast('Removed '+full(o),()=>{D.minis.set(id,o);save('minis',id);draw()},()=>o.photos.forEach(wipe))}})));
+  facts();refresh();shown()}
+function facts(){const m=dm&&D.minis.get(dm),e=$('#dfacts');if(!m||!e)return;const g=group(m.n,m.c),u=g&&g.v.find(v=>v.mx===norm(m.m));e.textContent=u&&m.m?['Introduced '+u.y,TECH[u.te],u.ro,'BV '+nf(u.bv),'PV '+u.pv].filter(Boolean).join(', '):g?'First introduced '+g.y+'. '+g.v.length+' variants on file, '+pts(g.v)+'. Pick one under Model if you want, or leave it blank.':''}
+const wipe=p=>{if(mode==='db'&&assets)[p.id,p.th].filter(Boolean).forEach(i=>assets.delete(i).catch(()=>{}))};
+function big(){const m=dm&&D.minis.get(dm);if(!m)return;const p=view==='fig'?null:m.photos.find(p=>p.id===view)||cover(m);$('#dbig').replaceChildren(p?h('img',{src:purl(p,1),alt:full(m)+', '+STAGE[p.s].toLowerCase(),onerror:e=>e.target.replaceWith(fig(m))}):fig(m))}
+function refresh(){const id=dm,m=D.minis.get(id);if(!m)return;big();
+  $('#dsteps').replaceChildren(...STAGE.map((s,i)=>h('button',{type:'button',class:i<=m.s?'on':null,'aria-current':i===m.s?'step':null,text:s,onclick:()=>{setStage(id,i);refresh();$('#dsteps').children[i].focus()}})));
+  const f=fac(m.f);$('#drec').replaceChildren(...(f.rec.length||f.note?[h('h3',{text:'Recipe: '+f.n}),h('ul',{class:'rl'},f.rec.map(r=>{const c=h('i');c.style.background=r.c;return h('li',{},c,h('b',{text:r.p}),h('span',{text:r.n}))})),f.note?h('p',{style:'white-space:pre-wrap;margin:8px 0 0',text:f.note}):null]:[h('p',{class:'hint'},'No paint recipe for '+f.n+' yet. ',h('button',{type:'button',text:'Write one',onclick:()=>openFac(m.f)}))]).filter(Boolean));drawPhotos()}
+function drawPhotos(){const id=dm,m=id&&D.minis.get(id);if(!m)return;const ok=mode==='local'?!!idb:!!assets&&ready;const cv=cover(m);
+  $('#dph').replaceChildren(...m.photos.map(p=>{let arm=false;return h('figure',{class:(view||cv.id)===p.id?'on':null},h('button',{type:'button','aria-label':'Show photo, '+STAGE[p.s],onclick:()=>{view=p.id;refresh()}},h('img',{src:purl(p),alt:''})),h('figcaption',{},STAGE[p.s],h('br'),nice(p.d)),
+     h('button',{type:'button',class:'rm',disabled:cv.id===p.id,text:cv.id===p.id?'Cover photo':'Use as cover',onclick:()=>{view=null;patch(id,{cover:p.id});refresh()}}),
+     h('button',{type:'button',class:'rm red',text:'Delete',onclick:e=>{if(!arm){arm=true;e.target.textContent='Delete for good?';return}const o=D.minis.get(id);view=null;patch(id,{photos:o.photos.filter(x=>x.id!==p.id),cover:o.cover===p.id?'':o.cover});wipe(p);refresh()}}))}),
+   ok?h('button',{type:'button',class:'drop',disabled:!!busy,text:busy||'Add photos',onclick:()=>$('#phin').click()}):h('p',{class:'hint',text:'Photos can only be added by the owner, once the archive has connected.'}))}
+dlg.addEventListener('dragover',e=>{if(dm)e.preventDefault()});dlg.addEventListener('drop',e=>{if(dm){e.preventDefault();addPhotos([...e.dataTransfer.files])}});
+$('#phin').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';addPhotos(f)});
+async function shrink(f,max,q){const b=await createImageBitmap(f,{imageOrientation:'from-image'}),k=Math.min(1,max/Math.max(b.width,b.height)),c=h('canvas',{width:Math.max(1,Math.round(b.width*k)),height:Math.max(1,Math.round(b.height*k))});c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close();return new Promise((ok,no)=>c.toBlob(x=>x?ok(x):no(Error('x')),'image/jpeg',q))}
+const dataUrl=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)});
+async function addPhotos(fs){const id=dm;if(!id||busy||!fs.length)return;if(!(mode==='local'?idb:assets&&ready))return;const bad=[];let why='';
+  for(let i=0;i<fs.length;i++){busy='Saving '+(i+1)+' of '+fs.length+'…';if(dm===id)drawPhotos();
+    try{let a;try{a=await shrink(fs[i],1600,.85)}catch(e){bad.push(fs[i].name);why='This browser can’t open that format. Save it as JPEG or PNG and try again.';continue}
+      const p={s:(D.minis.get(id)||{}).s||0,d:today(),at:Date.now()};
+      if(mode==='local'){p.id=uid();p.th='';p.src=await dataUrl(await shrink(fs[i],1200,.8))}
+      else{const t=await shrink(fs[i],420,.8);p.id=(await assets.upload(a)).id;p.th=(await assets.upload(t)).id;p.src=''}
+      const o=D.minis.get(id);if(!o){wipe(p);break}patch(id,{photos:[...o.photos,p],cover:''});view=null}
+    catch(e){bad.push(fs[i].name);why=(e&&e.message)||'The upload did not go through.'}}
+  busy='';if(dm===id){refresh();$('#dpm').textContent=bad.length?'Not added: '+bad.join(', ')+'. '+why:''}}
+
+// ---------- faction dossier ----------
+function openFac(id){const f=fac(id),builtin=BASE.has(id);df=id;dm=null;$('#dttl').textContent=f.n;
+  const prev=()=>$('#fprev')&&$('#fprev').replaceChildren(...[['mech',75],['ba',null],['veh',60]].map(([c,t])=>fig({n:'x',c,t,f:id,s:5})));
+  const recs=()=>{const F=fac(id);$('#frecs').replaceChildren(...F.rec.map((r,i)=>{const ch=(k,v)=>{const a=fac(id).rec.map(x=>({...x}));a[i][k]=v;patchF(id,{rec:a},500)};return h('div',{class:'rec'},h('input',{type:'color',id:'rc'+i,value:r.c,'aria-label':'Paint colour',oninput:e=>ch('c',e.target.value)}),h('input',{id:'rp'+i,value:r.p,placeholder:'Part','aria-label':'Part',oninput:e=>ch('p',e.target.value)}),h('input',{id:'rn'+i,value:r.n,placeholder:'Paint name','aria-label':'Paint name',oninput:e=>ch('n',e.target.value)}),h('button',{type:'button','aria-label':'Remove this paint',text:'✕',onclick:()=>{patchF(id,{rec:fac(id).rec.filter((_,j)=>j!==i)});recs()}}))}),h('button',{type:'button',text:'Add a paint',onclick:()=>{const a=fac(id);patchF(id,{rec:[...a.rec,{p:'',n:'',c:a.c[0]}]});recs();const n=$('#rp'+(fac(id).rec.length-1));if(n)n.focus()}}))};
+  const used=()=>[...D.minis].filter(([,m])=>m.f===id);
+  $('#dbody').replaceChildren(h('div',{class:'two'},h('div',{class:'big',id:'fprev',style:'grid-template-columns:repeat(3,minmax(0,1fr));height:230px'}),h('div',{class:'ff'},inp('fn','Faction name',f.n,v=>{patchF(id,{n:v||'Unnamed faction'},500);$('#dttl').textContent=v},{w:1,max:80}),h('label',{class:'w',for:'fg'},'Listed under',h('select',{id:'fg',onchange:e=>patchF(id,{g:e.target.value})},opt(Object.fromEntries(GROUPS.map(g=>[g,g])),f.g))),
+    h('div',{class:'w',style:'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px'},['Main colour','Second colour','Cockpit, accent'].map((t,i)=>h('label',{for:'fc'+i},t,h('input',{type:'color',id:'fc'+i,value:f.c[i],oninput:e=>{const c=[...fac(id).c];c[i]=e.target.value;patchF(id,{c},400);prev()}})))))),
+   h('div',{},h('h3',{text:'Paint recipe'}),h('div',{id:'frecs'})),inp('fnote','Scheme notes',f.note,v=>patchF(id,{note:v},500),{area:3,max:4000,ph:'Weathering, basing, insignia placement'}),
+   inp('fu','Units, one per line',f.units.join('\n'),v=>patchF(id,{units:v.split('\n').map(x=>x.trim()).filter(Boolean)},500),{area:4,max:8000,ph:'These are suggested when you assign a mini to a unit'}),
+   h('div',{class:'row'},h('button',{type:'button',class:'go',text:'Show its minis ('+used().length+')',onclick:()=>{V.tab='bay';V.fac=id;V.cls='';stageF=null;$('#fq').value='';keep();dlg.close();draw();requestAnimationFrame(()=>requestAnimationFrame(()=>$('#cnt').scrollIntoView({block:'center'})))}}),h('span',{class:'sp'}),
+     builtin?h('button',{type:'button',text:'Reset to original',onclick:()=>{const o=D.factions.get(id);if(!o){dlg.close();return}D.factions.delete(id);save('factions',id);dlg.close();toast('Reset '+BASE.get(id).n,()=>{D.factions.set(id,o);save('factions',id);draw()})}}):h('button',{type:'button',class:'red',text:'Delete faction',onclick:()=>{const o=D.factions.get(id),u=used().map(x=>x[0]);u.forEach(i=>patch(i,{f:'none'}));D.factions.delete(id);save('factions',id);dlg.close();toast('Deleted '+o.n+(u.length?'. Its '+u.length+' minis are now unassigned.':''),()=>{D.factions.set(id,o);save('factions',id);u.forEach(i=>patch(i,{f:id}))})}})));
+  recs();prev();shown()}
+$('#facnew').addEventListener('click',()=>{if(!can())return;const id='x'+uid();D.factions.set(id,cleanF({n:'New faction',g:'Mercenaries',c:['#5d6b66','#9a7410','#7fe3c0']}));save('factions',id);openFac(id);$('#fn').select()});
+
+// ---------- archive ----------
+const arc=()=>JSON.stringify({app:'mini',v:2,saved:today(),minis:Object.fromEntries(D.minis),factions:Object.fromEntries(D.factions),lists:Object.fromEntries(D.lists),bench:D.meta.get('bench')||null});
+$('#exp').addEventListener('click',async()=>{const name='rom-mini-'+today()+'.json',data=arc();try{if(window.claude&&claude.use){const d=await claude.use('downloads');if(!d)throw 0;await d.save({filename:name,data})}else{const a=h('a',{href:URL.createObjectURL(new Blob([data],{type:'application/json'})),download:name});a.click()}toast('Archive file saved.')}catch(e){toast('The file was not saved. You can use Copy archive text instead.')}});
+$('#expc').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(arc());toast('Archive text copied.')}catch(e){$('#impt').value=arc();$('#impt').closest('details').open=true;$('#impt').select();toast('Copy was blocked. The text is selected below for you to copy.')}});
+$('#impb').addEventListener('click',()=>$('#imp').click());$('#imp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f)readArc(await f.text())});$('#impgo').addEventListener('click',()=>readArc($('#impt').value));
+const down=o=>{const f=x=>x>0?x-1:0;return{...o,c:o.c==='omni'?'mech':o.c,k:o.c==='omni'?'o':'',s:f(o.s),log:(o.log||[]).filter(l=>l&&l.s!==1).map(l=>({...l,s:f(l.s)})),photos:(o.photos||[]).map(p=>({...p,s:f(p.s)}))}}; // first version had a Built stage
+async function readArc(t){await unitsReady;const R=$('#impr');let j;try{j=JSON.parse(t)}catch(e){}const M=[],F=[],G=[];
+  if(j&&j.app==='mini'&&j.minis){for(const[k,v]of Object.entries(j.minis))if(okId(k)&&v)M.push([k,cleanM(j.v===1?down(v):v)]);for(const[k,v]of Object.entries(j.factions||{}))if(okId(k)&&v)F.push([k,cleanF(v)]);for(const[k,v]of Object.entries(j.lists||{}))if(okId(k)&&v)G.push([k,cleanL(v)])}
+  else if(j&&Array.isArray(j.inv)){const un=Object.fromEntries((Array.isArray(j.units)?j.units:[]).filter(Boolean).map(u=>[u.id,u.name]));j.inv.forEach(u=>{if(u&&u.n&&!D.minis.has('reg-'+u.id))M.push([okId('reg-'+u.id)||uid(),cleanM({n:u.n,m:u.m,c:u.c==='omni'?'mech':u.c==='inf'?(look(u.n)||raw(u.n)).c:u.c,k:u.c==='omni'?'o':(look(u.n)||{}).k,t:u.t,u:un[u.g]||'',note:u.note,s:0,made:Date.now(),upd:Date.now()})])})}
+  else{R.replaceChildren(h('p',{class:'red',text:'That is not an archive from this tracker or the Materiel Register. Nothing changed.'}));return}
+  R.replaceChildren(h('p',{text:'Ready to bring in '+M.length+' minis, '+F.length+' faction records and '+G.length+' force lists.'}),h('button',{type:'button',class:'go',text:'Bring them in',disabled:!M.length&&!F.length&&!G.length,onclick:()=>{if(!can())return;const was=[...M.map(([k])=>['minis',k,D.minis.get(k)]),...F.map(([k])=>['factions',k,D.factions.get(k)]),...G.map(([k])=>['lists',k,D.lists.get(k)])];M.forEach(([k,v])=>{D.minis.set(k,v);save('minis',k)});F.forEach(([k,v])=>{D.factions.set(k,v);save('factions',k)});G.forEach(([k,v])=>{D.lists.set(k,v);save('lists',k)});if(j.bench&&okId(j.bench.id))setBench(j.bench.id);R.replaceChildren();draw();toast('Brought in '+M.length+' minis.',()=>{was.forEach(([c,k,v])=>{v?D[c].set(k,v):D[c].delete(k);save(c,k)});draw()})}}))}
+
+// ---------- wiring ----------
+$('#tabs').addEventListener('click',e=>{const t=e.target.dataset.t;if(t){V.tab=t;keep();draw()}});
+$('#astage').append(...opt(STAGE,0));$('#ixs').append(...opt(STAGE,0));$('#ixc').append(...opt({'':'All types',...CLS},''));$('#ixt').append(...opt({'':'Any',...TECH},''));$('#ixw').append(...WT.map(([v,t])=>h('option',{value:v,text:t})));$('#vt').append(...opt({'':'Any',...TECH},''));['#vq','#vs','#vt','#vy','#vo'].forEach(s=>$(s).addEventListener('input',()=>{VX.lim=40;draw()}));$('#vm').addEventListener('click',()=>{VX.lim+=60;draw()});$('#vhide').addEventListener('click',()=>{V.novar=true;V.tab='bay';keep();draw();toast('Variants tab hidden. Bring it back from the Archive tab.',()=>{V.novar=false;V.tab='var';keep();draw()})});$('#vshow').addEventListener('change',e=>{V.novar=!e.target.checked;keep();draw()});
+$('#lnew').addEventListener('submit',e=>{e.preventDefault();if(!can())return;const n=$('#lnn').value.trim();if(!n){$('#lnn').focus();return}const id=newList(n,{bl:+$('#lnb').value,pl:+$('#lnp').value});['#lnn','#lnb','#lnp'].forEach(s=>$(s).value='');draw();toast('Created '+n,()=>{D.lists.delete(id);save('lists',id);draw()});requestAnimationFrame(()=>requestAnimationFrame(()=>{const a=document.getElementById(id+'a');if(a)a.focus()}))});
+['#ixq','#ixc','#ixt','#ixw','#ixy'].forEach(s=>$(s).addEventListener('input',()=>{IX.lim=60;draw()}));$('#ixm').addEventListener('click',()=>{IX.lim+=100;draw()});$('#ixf').addEventListener('change',e=>{V.last=e.target.value;$('#aunit').value='';keep()});$('#fcls').append(...opt({'':'All types',...CLS},''));$('#bstage').append(...opt({'':'Stage: no change',...STAGE},''));
+$('#afac').addEventListener('change',e=>{V.last=e.target.value;$('#aunit').value='';keep();dl(V.last)});$('#fq').addEventListener('input',draw);$('#facq').addEventListener('input',draw);$('#facown').addEventListener('change',draw);
+[['#ffac','fac'],['#fcls','cls'],['#fgrp','grp']].forEach(([s,k])=>$(s).addEventListener('change',e=>{V[k]=e.target.value;lim=120;keep();draw()}));
+$('#clr').addEventListener('click',()=>{V.fac=V.cls='';stageF=null;$('#fq').value='';keep();draw()});$('#more').addEventListener('click',()=>{lim+=120;draw()});
+$('#selb').addEventListener('click',()=>{sel=sel?null:new Set();draw()});$('#bx').addEventListener('click',()=>{sel=null;draw()});
+$('#bgo').addEventListener('click',()=>{const f=$('#bfac').value,s=$('#bstage').value,u=$('#bunit').value.trim(),ids=[...sel].filter(i=>D.minis.has(i));if(!ids.length||(!f&&s===''&&!u)){toast('Pick some minis and something to change.');return}const old=ids.map(i=>[i,D.minis.get(i)]);ids.forEach(i=>{const p={};if(f)p.f=f;if(u)p.u=u;patch(i,p);if(s!=='')setStage(i,+s)});$('#bfac').value='';$('#bstage').value='';$('#bunit').value='';sel=null;toast('Updated '+ids.length+' minis',()=>{old.forEach(([i,o])=>{D.minis.set(i,o);save('minis',i)});draw()})});
+addEventListener('claude:export',e=>{const row=m=>({Mini:full(m),Type:CLS[m.c],Tons:m.t??'',Faction:fac(m.f).n,Unit:m.u,Stage:STAGE[m.s],Source:m.src,Photos:m.photos.length,Notes:m.note});e.detail.setRows('#bay',all().map(row));if(V.tab==='lst')e.detail.setRows('#lists',[...D.lists.values()].flatMap(l=>l.it.map(x=>{const c=cost(x,l.y);return{List:l.n,Filed:l.reg?'Regular':'Working',Link:safe(l.fl),Unit:x.n,Variant:x.m||'Any',Gunnery:x.g,Piloting:x.p,BV:c.b?rg(c.b):'',Skill:x.s,PV:c.p?rg(c.p):''}})))});
+const hot=window.claude&&claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>({name:AN.value,list:$('#alist2').value,unit:$('#aunit').value,open:dm}));
+const back=d=>{if(!d)return;AN.value=d.name||'';$('#alist2').value=d.list||'';$('#aunit').value=d.unit||'';if(d.open){const t=setInterval(()=>{if(D.minis.has(d.open)){clearInterval(t);openMini(d.open)}},300);setTimeout(()=>clearInterval(t),8000)}};
+if(hot)hot.ready?hot.ready(back):back(hot.data);
+paint();start();
+}
+</script>
+</body>
+</html>
